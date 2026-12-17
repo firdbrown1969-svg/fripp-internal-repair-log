@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golf Cart Repair Log — Fripp Island Excursions</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; font-family: 'Outfit', sans-serif; background: #f5f5f5; }
+body { padding: 20px; }
+.container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: hidden; }
+.header { background: linear-gradient(135deg, #060f1e 0%, #0B1E3D 100%); padding: 24px; color: white; border-bottom: 3px solid #D4AF37; }
+.header h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+.header p { font-size: 13px; color: rgba(255,255,255,0.7); }
+.header-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.meta-item { font-size: 12px; color: rgba(255,255,255,0.6); }
+.meta-item strong { color: #D4AF37; display: block; font-size: 14px; margin-bottom: 2px; }
+.status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+.status-online { background: #22c55e; color: white; }
+.status-syncing { background: #f59e0b; color: white; }
+
+.controls { padding: 16px 24px; display: flex; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #eee; align-items: center; }
+.controls input, .controls button { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; font-family: inherit; }
+.controls input { flex: 1; min-width: 200px; }
+.controls button { background: #0B1E3D; color: white; border: none; font-weight: 600; cursor: pointer; }
+.controls button:hover { background: #0d2847; }
+
+.content { padding: 24px; overflow-y: auto; height: calc(100vh - 300px); }
+.repair-card { background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.repair-card:hover { background: #fafbff; border-color: #0B1E3D; }
+.repair-header { display: grid; grid-template-columns: 1fr 1fr 1fr auto auto auto; gap: 16px; margin-bottom: 12px; align-items: center; }
+.invoice-check { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; background: white; font-size: 12px; font-weight: 600; color: #666; cursor: pointer; white-space: nowrap; user-select: none; }
+.invoice-check input { width: 16px; height: 16px; cursor: pointer; accent-color: #16a34a; }
+.invoice-check.checked { background: #dcfce7; border-color: #16a34a; color: #166534; }
+.repair-card.invoiced { border-left: 4px solid #16a34a; }
+.add-part { display: flex; gap: 6px; margin-top: 8px; }
+.add-part input { flex: 1; max-width: 320px; padding: 5px 8px; border: 1px solid #c5d9f1; border-radius: 4px; font-family: inherit; font-size: 11px; }
+.add-part input.add-qty { flex: 0 0 56px; width: 56px; max-width: 56px; text-align: center; }
+.add-part button { padding: 5px 10px; background: #0B1E3D; color: white; border: none; border-radius: 4px; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.suggestions { max-width: 560px; background: white; border: 1px solid #c5d9f1; border-radius: 4px; margin-top: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+.suggestions:empty { display: none; }
+.suggestion { padding: 7px 10px; font-size: 12px; color: #0B1E3D; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+.suggestion:last-child { border-bottom: none; }
+.suggestion:hover { background: #e8f1ff; }
+.suggestion.custom { color: #666; font-style: italic; }
+.suggestion { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.sug-meta { font-size: 11px; color: #666; white-space: nowrap; }
+.sug-meta .out { color: #b91c1c; font-weight: 600; }
+.sug-meta .low { color: #b45309; font-weight: 600; }
+.part-tag .each { color: #555; }
+.ticket-total { margin-top: 12px; display: flex; justify-content: flex-end; gap: 18px; flex-wrap: wrap; font-size: 12px; color: #333; background: white; padding: 10px 12px; border-radius: 6px; border: 1px solid #e0e0e0; }
+.ticket-total b { color: #0B1E3D; }
+.ticket-total .grand { font-size: 14px; font-weight: 700; color: #0B1E3D; }
+.part-tag { display: inline-flex; align-items: center; gap: 6px; }
+.part-tag .qty { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.part-tag .qty button { width: 18px; height: 18px; padding: 0; line-height: 1; border: 1px solid #c5d9f1; border-radius: 3px; background: white; color: #0B1E3D; font-size: 12px; font-weight: 700; cursor: pointer; }
+.part-tag .remove { cursor: pointer; font-weight: 700; color: #b91c1c; padding: 0 2px; }
+@media print { .part-tag .qty button, .part-tag .remove { display: none; } }
+@media print { .suggestions { display: none; } }
+.labor-section { margin-top: 12px; background: white; padding: 12px; border-radius: 6px; border-left: 3px solid #D4AF37; }
+.labor-section strong.title { display: block; font-size: 12px; color: #0B1E3D; margin-bottom: 6px; }
+.labor-tag { background: #fff8e1; border-color: #D4AF37; }
+.labor-row button { padding: 5px 10px; background: #0B1E3D; color: white; border: none; border-radius: 4px; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.labor-section .parts-list:not(:empty) { margin-bottom: 8px; align-items: center; }
+@media print { .labor-row { display: none; } }
+.labor-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #333; }
+.labor-row input { width: 80px; padding: 5px 8px; border: 1px solid #c5d9f1; border-radius: 4px; font-family: inherit; font-size: 12px; text-align: right; }
+.labor-row .labor-total { font-weight: 700; color: #0B1E3D; font-size: 13px; }
+.checklist-section { margin-top: 16px; padding-top: 14px; border-top: 2px dashed #d5d5d5; }
+.checklist { background: white; border: 1px solid #e0e0e0; border-radius: 6px; }
+@media print { .add-part { display: none; } }
+.checklist summary { padding: 10px 12px; font-size: 12px; font-weight: 600; color: #0B1E3D; cursor: pointer; user-select: none; }
+.checklist summary .check-count { float: right; background: #eee; color: #666; padding: 1px 8px; border-radius: 10px; font-size: 11px; }
+.checklist summary .check-count.done { background: #dcfce7; color: #166534; }
+.checklist-items { padding: 4px 12px 10px; border-top: 1px solid #eee; }
+.checklist-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.checklist-item + .checklist-item { border-top: 1px solid #f3f3f3; }
+.checklist-item input { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; cursor: pointer; accent-color: #16a34a; }
+.checklist-item strong { display: block; font-size: 12px; color: #0B1E3D; }
+.checklist-item span { display: block; font-size: 11px; color: #666; line-height: 1.4; }
+.cart-num { background: #D4AF37; color: #000; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 14px; text-align: center; }
+.repair-date { color: #666; font-size: 12px; font-weight: 500; }
+.repair-tech { color: #0B1E3D; font-size: 12px; font-weight: 600; }
+
+.repair-description { background: white; padding: 12px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #0B1E3D; }
+.repair-description strong { display: block; font-size: 12px; color: #0B1E3D; margin-bottom: 4px; }
+.repair-description p { font-size: 12px; color: #333; line-height: 1.5; }
+
+.parts-section { }
+.parts-section strong { display: block; font-size: 12px; color: #0B1E3D; margin-bottom: 6px; }
+.parts-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.part-tag { background: #e8f1ff; color: #0B1E3D; padding: 4px 10px; border-radius: 4px; font-size: 11px; border: 1px solid #c5d9f1; }
+
+.empty { text-align: center; padding: 40px 20px; color: #999; }
+.empty p { font-size: 14px; margin-bottom: 8px; }
+
+.footer { padding: 16px 24px; background: #f9f9f9; border-top: 1px solid #eee; font-size: 11px; color: #999; display: flex; justify-content: space-between; }
+
+@media print {
+  body { padding: 0; }
+  .container { box-shadow: none; border-radius: 0; }
+  .controls { display: none; }
+  .content { height: auto; overflow: visible; }
+}
+
+.add-repair-form { background: #f0f5ff; padding: 16px; border-radius: 8px; margin-bottom: 20px; border: 2px dashed #0B1E3D; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-row.full { grid-template-columns: 1fr; }
+.form-row label { display: block; font-size: 11px; font-weight: 600; color: #0B1E3D; margin-bottom: 4px; }
+.form-row input, .form-row textarea, .form-row button { padding: 8px; border: 1px solid #0B1E3D; border-radius: 4px; font-family: inherit; font-size: 12px; }
+.form-row textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+.form-row button { background: #0B1E3D; color: white; border: none; font-weight: 600; cursor: pointer; }
+.form-row button:hover { background: #0d2847; }
+
+.loading { text-align: center; padding: 20px; color: #999; }
+.spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #f3f3f3; border-top: 3px solid #0B1E3D; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+<style id="report-style">
+.report { background: #fffdf5; border: 2px solid #D4AF37; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+.report h3 { font-size: 14px; color: #0B1E3D; margin-bottom: 10px; }
+.report-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; font-size: 12px; color: #333; }
+.report-filters input { padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; font-size: 12px; }
+.report-filters button { padding: 5px 10px; background: #eee; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; font-size: 11px; cursor: pointer; }
+.report table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.report th { text-align: left; padding: 6px 8px; color: #666; font-weight: 600; border-bottom: 2px solid #e5e5e5; }
+.report td { padding: 7px 8px; border-bottom: 1px solid #eee; vertical-align: middle; }
+.report td.num, .report th.num { text-align: right; }
+.report tr.total td { font-weight: 700; border-top: 2px solid #e5e5e5; border-bottom: none; }
+.report .bar-track { background: #eee; border-radius: 3px; height: 10px; min-width: 80px; }
+.report .bar-fill { background: #0B1E3D; border-radius: 3px; height: 10px; }
+.report .carts { color: #666; font-size: 11px; }
+.report h4 { font-size: 13px; color: #0B1E3D; margin: 18px 0 8px; }
+.report .pill { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; margin-right: 8px; }
+.report .pill.yes { background: #dcfce7; color: #166534; }
+.report .pill.no { background: #fee2e2; color: #991b1b; }
+.report .note { color: #999; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🛠️ Golf Cart Repair Log</h1>
+    <p>Fripp Island Excursions — Shared Maintenance Record</p>
+    <div class="header-meta">
+      <div class="meta-item"><strong id="today-date"></strong></div>
+      <div class="meta-item"><strong id="total-repairs">0</strong> Total Repairs</div>
+      <div class="meta-item"><strong id="carts-serviced">0</strong> Carts Serviced</div>
+      <div class="meta-item"><span class="status-badge status-online" id="status">🟢 Connected</span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search by cart number, description, or parts..." onkeyup="filterRepairs()">
+    <button onclick="window.print()">🖨️ Print</button>
+    <button onclick="toggleReport()">📊 Report</button>
+    <button onclick="openInventory()">📦 Inventory</button>
+    <button onclick="toggleRepairForm()">➕ Add Repair</button>
+  </div>
+
+  <div class="content">
+    <div id="add-form-container"></div>
+    <div id="repairs-container"><div class="loading"><div class="spinner"></div><p style="margin-top:10px;">Loading repairs...</p></div></div>
+  </div>
+
+  <div class="footer">
+    <span>Last updated: <strong id="last-updated">Just now</strong></span>
+    <span>Synced across all devices • Fripp Island Excursions © 2026</span>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// Firebase Init
+firebase.initializeApp({
+  apiKey: "AIzaSyAdtX5u800u0Ga10wlfQDvM0L8ISu6SDn0",
+  authDomain: "fripp-tracker-67699.firebaseapp.com",
+  projectId: "fripp-tracker-67699",
+  storageBucket: "fripp-tracker-67699.firebasestorage.app",
+  messagingSenderId: "946287408816",
+  appId: "1:946287408816:web:732cd0b97cd95a972f2d75"
+});
+
+const db = firebase.firestore();
+const repairsCol = db.collection("golf_cart_repairs");
+
+let repairs = [];
+let formVisible = false;
+
+// Load repairs on page load
+window.addEventListener('load', () => {
+  console.log("App loaded - connecting to Firestore");
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  
+  // Listen for real-time updates
+  repairsCol.orderBy('date', 'desc').onSnapshot(
+    (snapshot) => {
+      console.log("Real-time update: ", snapshot.size, "repairs");
+      repairs = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      renderRepairs();
+      renderReport();
+      refreshInventoryCounts();
+      updateStats();
+      updateStatus('online');
+    },
+    (error) => {
+      console.error("Real-time listener error:", error);
+      updateStatus('error');
+      alert("Connection error: " + error.message);
+    }
+  );
+});
+
+// Dates are saved as YYYY-MM-DD; read them as local dates so they don't show a day early
+function formatDate(d) {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T00:00:00') : new Date(d);
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function updateStatus(status) {
+  const badge = document.getElementById('status');
+  if (status === 'online') {
+    badge.textContent = '🟢 Connected';
+    badge.className = 'status-badge status-online';
+  } else if (status === 'syncing') {
+    badge.textContent = '🟡 Syncing...';
+    badge.className = 'status-badge status-syncing';
+  } else {
+    badge.textContent = '🔴 Offline';
+    badge.className = 'status-badge';
+  }
+}
+
+function updateLastUpdated() {
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  document.getElementById('last-updated').textContent = time;
+}
+
+function updateStats() {
+  document.getElementById('total-repairs').textContent = repairs.length;
+  const uniqueCarts = new Set(repairs.map(r => r.cartNum)).size;
+  document.getElementById('carts-serviced').textContent = uniqueCarts;
+}
+
+let editingId = null;
+let editDraft = {};
+
+function renderEntryTop(r) {
+  return `
+      <div class="repair-header">
+        <div class="cart-num">Cart #${r.cartNum}</div>
+        <div class="repair-date">📅 ${formatDate(r.date)}</div>
+        <div class="repair-tech">👤 ${r.tech || 'Unassigned'}</div>
+        <label class="invoice-check${r.invoiced ? ' checked' : ''}">
+          <input type="checkbox" ${r.invoiced ? 'checked' : ''} onchange="toggleInvoiced('${r.id}', this.checked)">
+          Invoiced
+        </label>
+        <button onclick="startEdit('${r.id}')" style="background:#0B1E3D;color:white;border:none;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">✏️ Edit</button>
+        <button onclick="deleteRepair('${r.id}')" style="background:#f5f5f5;border:1px solid #ddd;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:12px;">Delete</button>
+      </div>
+      <div class="repair-description">
+        <strong>What Was Done:</strong>
+        <p>${r.description}</p>
+      </div>`;
+}
+
+// The edit form is drawn from editDraft so typing survives a live refresh from another device
+function renderEditForm(r) {
+  return `
+      <div class="add-repair-form" style="margin-bottom:12px;">
+        <h3 style="font-size:14px;margin-bottom:12px;color:#0B1E3D;">Edit Repair</h3>
+        <div class="form-row">
+          <div>
+            <label>Cart Number *</label>
+            <input type="text" maxlength="3" value="${esc(editDraft.cartNum)}" oninput="editDraft.cartNum = this.value">
+          </div>
+          <div>
+            <label>Date *</label>
+            <input type="date" value="${esc(editDraft.date)}" oninput="editDraft.date = this.value">
+          </div>
+          <div>
+            <label>Technician</label>
+            <input type="text" value="${esc(editDraft.tech)}" oninput="editDraft.tech = this.value">
+          </div>
+        </div>
+        <div class="form-row full">
+          <div>
+            <label>Category (used by the report)</label>
+            <select style="padding:8px;border:1px solid #0B1E3D;border-radius:4px;font-family:inherit;font-size:12px;" onchange="editDraft.category = this.value">
+              <option value=""${editDraft.category ? '' : ' selected'}>Auto-detect from description</option>
+              ${CATEGORIES.map(c => `<option${c.name === editDraft.category ? ' selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div>
+            <label>Description of Work Done *</label>
+            <textarea style="width:100%;" oninput="editDraft.description = this.value">${esc(editDraft.description)}</textarea>
+          </div>
+        </div>
+        <div class="form-row" style="grid-template-columns: auto auto;">
+          <button onclick="saveEdit()">✅ Save Changes</button>
+          <button onclick="cancelEdit()" style="background:#999;">Cancel</button>
+        </div>
+      </div>`;
+}
+
+function startEdit(id) {
+  const r = repairs.find(x => x.id === id);
+  if (!r) return;
+  editingId = id;
+  editDraft = { cartNum: r.cartNum || '', date: r.date || '', tech: r.tech || '', description: r.description || '', category: r.category || '' };
+  renderRepairs();
+}
+
+function cancelEdit() {
+  editingId = null;
+  renderRepairs();
+}
+
+async function saveEdit() {
+  const changes = {
+    cartNum: editDraft.cartNum.trim(),
+    date: editDraft.date,
+    tech: editDraft.tech.trim(),
+    description: editDraft.description.trim(),
+    category: editDraft.category
+  };
+  if (!changes.cartNum || !changes.date || !changes.description) {
+    alert('Please fill in Cart Number, Date, and Description');
+    return;
+  }
+  try {
+    updateStatus('syncing');
+    await repairsCol.doc(editingId).update(changes);
+    editingId = null;
+    updateStatus('online');
+    renderRepairs();
+  } catch (error) {
+    console.error("Error saving changes:", error);
+    alert('Error: ' + error.message);
+    updateStatus('error');
+  }
+}
+
+function renderRepairs() {
+  const container = document.getElementById('repairs-container');
+  
+  if (!repairs.length) {
+    container.innerHTML = '<div class="empty"><p>📭 No repairs logged yet.</p><p>Click "➕ Add Repair" to create your first entry.</p></div>';
+    return;
+  }
+  
+  container.innerHTML = repairs.map(r => `
+    <div class="repair-card${r.invoiced ? ' invoiced' : ''}" data-search="${encodeURIComponent(searchText(r))}">
+      ${r.id === editingId ? renderEditForm(r) : renderEntryTop(r)}
+      <div class="parts-section">
+        <strong>Parts Used:</strong>
+        <div class="parts-list">
+          ${(r.parts || []).map((p, i) => `<span class="part-tag">${esc(p)}<span class="qty"><button title="One fewer" onclick="changeQty('${r.id}', ${i}, -1)">−</button>Qty ${qtyOf(r, p)}<button title="One more" onclick="changeQty('${r.id}', ${i}, 1)">+</button></span>${priceTag(partPrice(r, p), qtyOf(r, p))}<span class="remove" title="Remove this part" onclick="removePart('${r.id}', ${i})">✕</span></span>`).join('')}
+        </div>
+        <div class="add-part">
+          <input type="text" id="add-part-${r.id}" placeholder="Type a few letters to search inventory..." autocomplete="off" oninput="showSuggestions('${r.id}')" onblur="hideSuggestions('${r.id}')" onkeydown="if(event.key==='Enter')addParts('${r.id}')">
+          <input type="number" class="add-qty" id="add-qty-${r.id}" value="1" min="1" title="Quantity" aria-label="Quantity">
+          <button onclick="addParts('${r.id}')">➕ Add Part</button>
+        </div>
+        <div class="suggestions" id="suggest-${r.id}"></div>
+      </div>
+      <div class="labor-section">
+        <strong class="title">Labor:</strong>
+        <div class="parts-list">
+          ${laborItems(r).map((l, i) => `<span class="part-tag labor-tag">⏱️ Labor — ${l.hours} hr${l.hours === 1 ? '' : 's'} × ${money(l.rate)} = <b>${money(l.hours * l.rate)}</b><span class="remove" title="Remove this labor" onclick="removeLabor('${r.id}', ${i})">✕</span></span>`).join('')}
+          ${laborItems(r).length > 1 ? `<span class="labor-total">Total labor: ${money(laborTotal(r))}</span>` : ''}
+        </div>
+        <div class="labor-row">
+          Hours <input type="number" min="0" step="0.25" placeholder="0" id="labor-hours-${r.id}" oninput="showLaborCalc('${r.id}')" onkeydown="if(event.key==='Enter')addLabor('${r.id}')">
+          × ${money(LABOR_RATE)} per hour = <span class="labor-total" id="labor-calc-${r.id}">${money(0)}</span>
+          <button onclick="addLabor('${r.id}')">➕ Add Labor</button>
+        </div>
+      </div>
+      ${ticketTotal(r)}
+      <div class="checklist-section">${renderChecklist(r)}</div>
+    </div>
+  `).join('');
+
+  filterRepairs();
+  updateLastUpdated();
+}
+
+const CATEGORIES = [
+  { name: 'Brakes', words: ['brake', 'pedal', 'caliper', 'rotor', 'drum'] },
+  { name: 'Tires & Front End', words: ['tire', 'wheel', 'valve stem', 'front end', 'alignment', 'tie rod', 'steering', 'spindle', 'bushing', 'shock', 'suspension', 'hub'] },
+  { name: 'Electrical & Battery', words: ['battery', 'batteries', 'light', 'wire', 'wiring', 'fuse', 'charger', 'switch', 'solenoid', 'controller', 'horn', 'cable', 'electrical', 'usb', 'accessor'] },
+  { name: 'Motor & Drivetrain', words: ['motor', 'engine', 'belt', 'clutch', 'axle', 'differential', 'transmission', 'throttle', 'accelerator', 'carb', 'fuel', 'oil', 'spark'] },
+  { name: 'Body & Roof', words: ['roof', 'body', 'seat', 'windshield', 'mirror', 'bumper', 'fender', 'cowl', 'canopy', 'strut', 'floor mat', 'cup holder', 'basket'] },
+  { name: 'Other', words: [] }
+];
+let reportFrom = '';
+let reportTo = '';
+
+function guessCategory(r) {
+  const text = ((r.description || '') + ' ' + (r.parts || []).join(' ')).toLowerCase();
+  let best = 'Other', bestHits = 0;
+  CATEGORIES.forEach(c => {
+    const hits = c.words.filter(w => text.includes(w)).length;
+    if (hits > bestHits) { best = c.name; bestHits = hits; }
+  });
+  return best;
+}
+
+function effectiveCategory(r) {
+  return CATEGORIES.some(c => c.name === r.category) ? r.category : guessCategory(r);
+}
+
+function searchText(r) {
+  const date = formatDate(r.date);
+  return ['cart #' + r.cartNum, date, r.tech || 'unassigned', r.description || '', (r.parts || []).join(' '), effectiveCategory(r), laborHours(r) ? 'labor ' + laborHours(r) + ' hrs' : '', r.invoiced ? 'invoiced' : 'not invoiced'].join(' ').toLowerCase();
+}
+
+async function setCategory(id, category) {
+  try {
+    updateStatus('syncing');
+    await repairsCol.doc(id).update({ category: category });
+    updateStatus('online');
+  } catch (error) {
+    console.error("Error updating category:", error);
+    alert('Error: ' + error.message);
+    updateStatus('error');
+    renderRepairs();
+  }
+}
+
+let reportWin = null;
+
+// The report opens in its own window and keeps updating while that window is open
+function toggleReport() {
+  reportWin = window.open('', 'frippRepairReport', 'width=1000,height=800,scrollbars=yes,resizable=yes');
+  if (!reportWin) {
+    alert('The report window was blocked. Please allow pop-ups for this page and click Report again.');
+    return;
+  }
+  renderReport();
+  reportWin.focus();
+}
+
+function setReportFrom(value) { setReportRange(value, reportTo); }
+function setReportTo(value) { setReportRange(reportFrom, value); }
+
+function setReportRange(from, to) {
+  reportFrom = from;
+  reportTo = to;
+  renderReport();
+}
+
+function renderReport() {
+  if (!reportWin || reportWin.closed) return;
+
+  const inRange = repairs.filter(r => (!reportFrom || r.date >= reportFrom) && (!reportTo || r.date <= reportTo));
+  const total = inRange.length;
+  const rows = CATEGORIES.map(c => {
+    const list = inRange.filter(r => effectiveCategory(r) === c.name);
+    const carts = [...new Set(list.map(r => r.cartNum))].sort();
+    return { name: c.name, count: list.length, carts: carts, open: list.filter(r => !r.invoiced).length };
+  }).filter(row => row.count > 0).sort((a, b) => b.count - a.count);
+
+  const html = `
+    <div class="report">
+      <h3>📊 Repairs by Category</h3>
+      <div class="report-filters">
+        From <input type="date" value="${reportFrom}" onchange="opener.setReportFrom(this.value)">
+        To <input type="date" value="${reportTo}" onchange="opener.setReportTo(this.value)">
+        <button onclick="opener.setReportRange('', '')">All dates</button>
+        <button onclick="window.print()">🖨️ Print</button>
+      </div>
+      ${total ? `
+      <table>
+        <tr><th>Category</th><th class="num">Repairs</th><th class="num">Share</th><th></th><th>Carts</th><th class="num">Not invoiced</th></tr>
+        ${rows.map(row => `
+        <tr>
+          <td><strong>${row.name}</strong></td>
+          <td class="num">${row.count}</td>
+          <td class="num">${Math.round(row.count / total * 100)}%</td>
+          <td><div class="bar-track"><div class="bar-fill" style="width:${row.count / total * 100}%"></div></div></td>
+          <td class="carts">${row.carts.map(c => '#' + c).join(', ')}</td>
+          <td class="num">${row.open}</td>
+        </tr>`).join('')}
+        <tr class="total">
+          <td>Total</td><td class="num">${total}</td><td class="num">100%</td><td></td>
+          <td class="carts">${new Set(inRange.map(r => r.cartNum)).size} carts</td>
+          <td class="num">${inRange.filter(r => !r.invoiced).length}</td>
+        </tr>
+      </table>
+      ${invoiceReport(inRange)}
+      ${partsReport(inRange)}
+      ${laborReport(inRange)}` : '<p style="font-size:12px;color:#999;">No repairs in this date range.</p>'}
+    </div>
+  `;
+
+  const doc = reportWin.document;
+  doc.open();
+  doc.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repair Report — Fripp Island Excursions</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Outfit', sans-serif; background: #f5f5f5; padding: 20px; }
+.report-title { background: linear-gradient(135deg, #060f1e 0%, #0B1E3D 100%); color: white; padding: 18px 20px; border-radius: 8px 8px 0 0; border-bottom: 3px solid #D4AF37; }
+.report-title h1 { font-size: 22px; }
+.report-title p { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+${document.getElementById('report-style').textContent}
+.report { border-radius: 0 0 8px 8px; border-top: none; background: white; }
+@media print { body { padding: 0; background: white; } .report-filters button { display: none; } }
+</style>
+</head>
+<body>
+<div class="report-title">
+  <h1>🛠️ Golf Cart Repair Report</h1>
+  <p>Fripp Island Excursions — ${reportFrom || reportTo ? (reportFrom ? formatDate(reportFrom) : 'Start') + ' to ' + (reportTo ? formatDate(reportTo) : 'today') : 'All dates'} — as of ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+</div>
+${html}
+</body>
+</html>`);
+  doc.close();
+}
+
+function money(n) {
+  return '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// Hourly labor rate. Each labor item keeps the rate it was added at, so changing this later doesn't alter old tickets.
+const LABOR_RATE = 125;
+
+function laborItems(r) {
+  const items = Array.isArray(r.labor) ? r.labor.filter(l => l && l.hours > 0) : [];
+  return items.map(l => ({ hours: l.hours, rate: l.rate > 0 ? l.rate : LABOR_RATE }));
+}
+
+function laborHours(r) {
+  return laborItems(r).reduce((n, l) => n + l.hours, 0);
+}
+
+function laborTotal(r) {
+  return laborItems(r).reduce((n, l) => n + l.hours * l.rate, 0);
+}
+
+function showLaborCalc(id) {
+  const hours = Math.max(0, parseFloat(document.getElementById('labor-hours-' + id).value) || 0);
+  document.getElementById('labor-calc-' + id).textContent = money(hours * LABOR_RATE);
+}
+
+function addLabor(id) {
+  const r = repairs.find(x => x.id === id);
+  const hours = Math.max(0, parseFloat(document.getElementById('labor-hours-' + id).value) || 0);
+  if (!r || !hours) return;
+  updateRepair(id, { labor: laborItems(r).concat([{ hours: hours, rate: LABOR_RATE }]) }, 'adding labor');
+}
+
+function removeLabor(id, index) {
+  const r = repairs.find(x => x.id === id);
+  if (!r) return;
+  const items = laborItems(r);
+  if (!confirm('Remove ' + items[index].hours + ' hours of labor from this repair?')) return;
+  items.splice(index, 1);
+  updateRepair(id, { labor: items }, 'removing labor');
+}
+
+function laborReport(list) {
+  const withLabor = list.filter(r => laborHours(r) > 0);
+  if (!withLabor.length) return '<h4>⏱️ Labor</h4><p class="note">No labor recorded in this date range.</p>';
+  const sum = (rows, fn) => rows.reduce((n, r) => n + fn(r), 0);
+  const done = withLabor.filter(r => r.invoiced);
+  const open = withLabor.filter(r => !r.invoiced);
+  const row = (label, rows, cls) => `<tr${cls}><td>${label}</td><td class="num">${rows.length}</td><td class="num">${sum(rows, laborHours)}</td><td class="num">${money(sum(rows, laborTotal))}</td></tr>`;
+  return `
+      <h4>⏱️ Labor</h4>
+      <table>
+        <tr><th></th><th class="num">Repairs</th><th class="num">Hours</th><th class="num">Labor total</th></tr>
+        ${row('<strong>Invoiced</strong>', done, '')}
+        ${row('<strong>Not invoiced</strong>', open, '')}
+        ${row('Total', withLabor, ' class="total"')}
+      </table>`;
+}
+
+function invoiceReport(list) {
+  const open = list.filter(r => !r.invoiced);
+  return `
+      <h4>🧾 Invoice Status</h4>
+      <p style="margin-bottom:10px;">
+        <span class="pill yes">Invoiced: ${list.length - open.length}</span>
+        <span class="pill no">Not invoiced: ${open.length}</span>
+      </p>
+      ${open.length ? `
+      <table>
+        <tr><th>Not invoiced yet</th><th>Date</th><th>Tech</th><th>Category</th><th>Work done</th></tr>
+        ${open.map(r => `
+        <tr>
+          <td><strong>Cart #${esc(r.cartNum)}</strong></td>
+          <td>${formatDate(r.date)}</td>
+          <td>${esc(r.tech || 'Unassigned')}</td>
+          <td>${effectiveCategory(r)}</td>
+          <td>${esc((r.description || '').length > 90 ? r.description.slice(0, 90) + '…' : (r.description || ''))}</td>
+        </tr>`).join('')}
+      </table>` : '<p class="note">Every repair in this date range has been invoiced.</p>'}`;
+}
+
+function partsReport(list) {
+  const known = new Set(INVENTORY.map(n => n.toLowerCase()));
+  const totals = {};
+  list.forEach(r => (r.parts || []).forEach(name => {
+    const t = totals[name] || (totals[name] = { name: name, qty: 0, repairs: 0, cost: 0 });
+    t.qty += qtyOf(r, name);
+    t.repairs += 1;
+    t.cost += qtyOf(r, name) * partPrice(r, name);
+  }));
+  const rows = Object.values(totals).sort((a, b) => (b.qty - a.qty) || a.name.localeCompare(b.name));
+  if (!rows.length) return '<h4>🔧 Parts Used</h4><p class="note">No parts recorded in this date range.</p>';
+  return `
+      <h4>🔧 Parts Used</h4>
+      <table>
+        <tr><th>Part</th><th class="num">Quantity used</th><th class="num">Repairs</th><th class="num">Parts total</th></tr>
+        ${rows.map(t => `
+        <tr>
+          <td><strong>${esc(t.name)}</strong>${known.has(t.name.toLowerCase()) ? '' : ' <span class="note">(not in inventory)</span>'}</td>
+          <td class="num">${t.qty}</td>
+          <td class="num">${t.repairs}</td>
+          <td class="num">${t.cost ? money(t.cost) : '—'}</td>
+        </tr>`).join('')}
+        <tr class="total"><td>Total</td><td class="num">${rows.reduce((n, t) => n + t.qty, 0)}</td><td></td><td class="num">${money(rows.reduce((n, t) => n + t.cost, 0))}</td></tr>
+      </table>`;
+}
+
+const CHECKLIST = [
+  { key: 'visual', title: 'Visual Safety Check', detail: 'Look for damage, leaks, loose parts, loose roof and other components, or hazards' },
+  { key: 'tires', title: 'Tire and Front End', detail: 'Check air pressure and front end' },
+  { key: 'brakes', title: 'Brake Test', detail: 'Test pedal feel and stopping power at low speed' },
+  { key: 'electrical', title: 'Electrical System', detail: 'Check battery, lights, and accessories' }
+];
+const openChecklists = new Set();
+
+function renderChecklist(r) {
+  const state = r.checklist || {};
+  const done = CHECKLIST.filter(c => state[c.key]).length;
+  return `
+      <details class="checklist" ${openChecklists.has(r.id) ? 'open' : ''} ontoggle="this.open ? openChecklists.add('${r.id}') : openChecklists.delete('${r.id}')">
+        <summary>📋 Checklist <span class="check-count${done === CHECKLIST.length ? ' done' : ''}">${done}/${CHECKLIST.length}</span></summary>
+        <div class="checklist-items">
+          ${CHECKLIST.map(c => `
+          <label class="checklist-item">
+            <input type="checkbox" ${state[c.key] ? 'checked' : ''} onchange="toggleChecklistItem('${r.id}', '${c.key}', this.checked)">
+            <div><strong>${c.title}</strong><span>${c.detail}</span></div>
+          </label>`).join('')}
+        </div>
+      </details>`;
+}
+
+// Inventory from the Fripp Island Carts INV SNAPSHOT Report (Parts only). n=name c=category p=price q=on hand
+const INVENTORY_AS_OF = '2026-12-17';
+const INV_ITEMS = [{"n":"10\" Revolver Wheels with AT3026 Tires","c":"Wheels And Tires","p":475.0,"q":0},{"n":"10\" Spider Wheels With Stinger Hybrid Tires","c":"Wheels And Tires","p":425.0,"q":0},{"n":"10\" Vampire wheel- Stinger Hybrid Tires","c":"Wheels And Tires","p":115.0,"q":0},{"n":"10001080 - Center Rearview Mirror Kit","c":"Parts","p":30.25,"q":73},{"n":"10002842 Battery bolts","c":"Parts","p":48.28,"q":1},{"n":"10005649 Strut Assembly","c":"Parts","p":142.5,"q":0},{"n":"10009094 Main Harness","c":"Parts","p":209.98,"q":0},{"n":"10009760 - Split Windshield Kit- Hauler","c":"Windshields","p":269.15,"q":1},{"n":"10011017 - Split Windshield Kit TX S4","c":"Windshields","p":240.82,"q":3},{"n":"10013533 Fender Flares","c":"Parts","p":72.52,"q":2},{"n":"10015643 RXV Brushguard","c":"Parts","p":316.13,"q":2},{"n":"10016052 - Cargo Rack","c":"Parts","p":291.65,"q":2},{"n":"10020145- Windshield- Toro","c":"Windshields","p":286.3,"q":1},{"n":"10020146 - Split Windshield (Tinted) RXV Refresh","c":"Windshields","p":270.82,"q":1},{"n":"10029112 Golf Bag Holder","c":"Parts","p":159.17,"q":0},{"n":"10031854 - internal receptacle","c":"Parts","p":240.87,"q":0},{"n":"10035774 Mounting- Sound Bar","c":"Parts","p":87.5,"q":3},{"n":"10044252 - Acc Mounting Bracket","c":"Parts","p":141.67,"q":2},{"n":"10045550 - 2 Bag Attachment","c":"Parts","p":250.0,"q":2},{"n":"10046050 Grille- Short","c":"Parts","p":33.72,"q":1},{"n":"10046153 RXV Fender Flares","c":"Parts","p":83.32,"q":1},{"n":"10050513 Sound Bar Mount","c":"Parts","p":95.12,"q":3},{"n":"10052121 - 36V-48V Potted DC/DC Converter","c":"Parts","p":207.48,"q":4},{"n":"10094159G01 Extension top- Black","c":"Parts","p":99.98,"q":1},{"n":"116\" Black Top- Accident","c":"Parts","p":1209.73,"q":0},{"n":"116-in enclosure kit(black)","c":"Parts","p":800.0,"q":0},{"n":"12 Volt Interstate Battery- Cart Battery","c":"Batteries","p":250.0,"q":9},{"n":"12 Volt Relay","c":"Parts","p":36.4,"q":2},{"n":"12 Volt Side Post Battery- Interstate","c":"Batteries","p":155.5,"q":37},{"n":"12\" rally wheels Stinger tires","c":"Wheels And Tires","p":213.33,"q":4},{"n":"120 Volt Cord End","c":"Parts","p":14.15,"q":3},{"n":"14\" TIRE-22\"x10.5\"-14\" GATOR HYBRID TY3113","c":"Wheels And Tires","p":429.8,"q":4},{"n":"14\" Venom / Hellfire tires","c":"Wheels And Tires","p":185.63,"q":8},{"n":"15 Foot Charging cord- For Lithium Install","c":"Parts","p":41.67,"q":11},{"n":"18 INCH Soundbar 10072744","c":"Parts","p":507.5,"q":1},{"n":"19 Spline High Speed Series Motor- EZGO","c":"Parts","p":1050.0,"q":0},{"n":"205-40-14","c":"Wheels And Tires","p":120.0,"q":0},{"n":"205/30-14 Low Profile","c":"Wheels And Tires","p":61.05,"q":0},{"n":"205/50/10 tire only","c":"Wheels And Tires","p":83.33,"q":0},{"n":"205/65/10 Tire only","c":"Wheels And Tires","p":86.5,"q":30},{"n":"20A 125V AC charging port","c":"Parts","p":31.7,"q":15},{"n":"20oz Tumbler","c":"Parts","p":27.9,"q":72},{"n":"20x10x10 Tire Only","c":"Wheels And Tires","p":130.0,"q":0},{"n":"20x8x10 Tire and rim combo","c":"Wheels And Tires","p":108.33,"q":15},{"n":"215-35-14 Tire Only","c":"Parts","p":120.0,"q":0},{"n":"215-40-12 Rim and Tire Set- Black Steel","c":"Wheels And Tires","p":800.0,"q":1},{"n":"215/35R-14 Tires","c":"Wheels And Tires","p":380.6,"q":1},{"n":"215/35r14 Tire set","c":"Wheels And Tires","p":450.65,"q":1},{"n":"215/40-12 Steeling P825 Street Tire","c":"Wheels And Tires","p":73.5,"q":5},{"n":"22x11x10 Tire only","c":"Wheels And Tires","p":116.54,"q":0},{"n":"23x10R14 Paramount Tire EZGO","c":"Wheels And Tires","p":125.0,"q":1},{"n":"23x10R14 PMT Villian Wheel Combo","c":"Wheels And Tires","p":120.0,"q":3},{"n":"23x10x12 All Terrain","c":"Wheels And Tires","p":120.0,"q":0},{"n":"23x10x14 All Terrain","c":"Wheels And Tires","p":95.0,"q":0},{"n":"23x10x14 Ironclad AT","c":"Wheels And Tires","p":120.0,"q":2},{"n":"27 series Battery","c":"Batteries","p":133.33,"q":1},{"n":"33639G01 - Keyed Ignition Switch","c":"Parts","p":35.08,"q":28},{"n":"4 Pole Speed sensor","c":"Parts","p":122.67,"q":6},{"n":"4\" SGC A-Arm Lift Kit-Club Car 2004-UP","c":"Parts","p":550.0,"q":1},{"n":"48 volt cut of switch","c":"Parts","p":43.62,"q":1},{"n":"48 Volt soleniods","c":"Parts","p":150.0,"q":19},{"n":"48V Solenoid Club Car","c":"Parts","p":81.48,"q":0},{"n":"5/16 Battery Wire End","c":"Parts","p":0.5,"q":150},{"n":"6 Passenger Seat Belt Kit- NAT","c":"Parts","p":561.87,"q":0},{"n":"6 Volt NAPA #8144","c":"Batteries","p":150.0,"q":12},{"n":"6\" SGC A-Arm Lift Kit-Club Car 2004-UP","c":"Parts","p":555.0,"q":1},{"n":"6004 - bearing","c":"Parts","p":12.0,"q":18},{"n":"6005 Wheel Bearing","c":"Parts","p":15.5,"q":6},{"n":"603510 - NGGC Head Gasket","c":"Parts","p":61.67,"q":0},{"n":"603513 Valve cover gasket","c":"Parts","p":23.68,"q":12},{"n":"603599 Exhaust Gasket","c":"Parts","p":30.02,"q":6},{"n":"605807 Foward/Reverse cable","c":"Parts","p":105.92,"q":3},{"n":"605809 - FNR Push Pull Cable (Long Wheel Base)","c":"Parts","p":163.32,"q":4},{"n":"606235 Starter Bolt","c":"Parts","p":4.43,"q":20},{"n":"607955 Carburetor","c":"Parts","p":422.35,"q":0},{"n":"608618 - Accelorator Cable Assembly (Long Wheel Base)","c":"Parts","p":78.95,"q":5},{"n":"611283 Electric Key Switch","c":"Parts","p":38.9,"q":5},{"n":"627140- TXT Lift kit","c":"Parts","p":423.32,"q":1},{"n":"635005 - 1-in. Strut Set","c":"Parts","p":263.32,"q":1},{"n":"651897G03 Toggle headlight switch","c":"Parts","p":28.32,"q":5},{"n":"653072 4 Position Key Switch- EZGO","c":"Parts","p":59.17,"q":10},{"n":"658022 Throttle Body","c":"Parts","p":1204.98,"q":0},{"n":"658940 - 12V Sealed Pedal Harness","c":"Parts","p":82.08,"q":16},{"n":"660379 - Starter Generator","c":"Parts","p":642.5,"q":-1},{"n":"660379 Starter","c":"Parts","p":626.85,"q":7},{"n":"673527- On Board Charger Receptacle","c":"Parts","p":288.77,"q":6},{"n":"689928G01-Rocker Panel w/ Sill (Right-Hand Side)","c":"Parts","p":33.32,"q":14},{"n":"689928G02-Rocker Panel w/ Sill (Left-Hand Side)","c":"Parts","p":33.32,"q":14},{"n":"699755 Starter Bracket","c":"Parts","p":55.5,"q":3},{"n":"70580G02 Intermediate Shaft","c":"Parts","p":75.2,"q":6},{"n":"70602g06 Black seat cover","c":"Seat kits and seats","p":116.92,"q":1},{"n":"70803G01- L/S spindle Assembly","c":"Parts","p":78.42,"q":1},{"n":"70964G01 Steering Rack","c":"Parts","p":246.83,"q":1},{"n":"72 Volt RowPow Charger","c":"Chargers","p":566.67,"q":0},{"n":"72V EZGO Controller","c":"Parts","p":1300.0,"q":0},{"n":"72V State of Charge Meter","c":"Parts","p":29.99,"q":0},{"n":"74604G01- Tie Rod- EZGO 30\"","c":"Parts","p":177.75,"q":0},{"n":"8 inch Hub Cap Set","c":"Parts","p":63.33,"q":0},{"n":"8 Volt Napa #8148","c":"Batteries","p":190.0,"q":90},{"n":"8\" Kenda Tire","c":"Wheels And Tires","p":66.67,"q":54},{"n":"Accel Cables 608608","c":"Parts","p":63.3,"q":16},{"n":"Accel Pedal Jumper Harness Switch 615747","c":"Parts","p":59.63,"q":0},{"n":"Accelerator Cable - 608618 - long wheel base","c":"Parts","p":88.62,"q":10},{"n":"Accelerator Pedal Box - 606990","c":"Parts","p":466.67,"q":0},{"n":"accelerator rod - gas 72072g01","c":"Parts","p":33.89,"q":0},{"n":"Accessory Mounting Bracket Kit - 10010870","c":"Parts","p":75.0,"q":0},{"n":"Air Filter","c":"Parts","p":20.0,"q":14},{"n":"Allied - Lithium Battery Package","c":"Parts","p":2100.0,"q":0},{"n":"allied battery charger","c":"Chargers","p":400.0,"q":1},{"n":"Alpha LED Headlamp","c":"Parts","p":200.0,"q":0},{"n":"Anton Accessories- Chair rack and seat belt kit","c":"Parts","p":480.0,"q":1},{"n":"Axle Nut- Club Car","c":"Parts","p":17.63,"q":0},{"n":"Axle seal","c":"Parts","p":15.0,"q":13},{"n":"Ball Stud - 72732g01","c":"Parts","p":0.67,"q":29},{"n":"Battery Bottle","c":"Parts","p":25.0,"q":3},{"n":"Battery J Bolt","c":"Parts","p":23.08,"q":14},{"n":"Battery Terminals","c":"Parts","p":6.4,"q":14},{"n":"Battery Watering System","c":"Parts","p":250.0,"q":0},{"n":"Bearing 6205","c":"Parts","p":35.0,"q":15},{"n":"Bearing- Cam","c":"Parts","p":11.67,"q":1},{"n":"Bicycle Ornament","c":"Retail Showroom Item","p":12.5,"q":12},{"n":"BigBattery 48V Lithium Battery-- 12 warranty","c":"Batteries","p":2525.0,"q":5},{"n":"Bike Tube","c":"Parts","p":28.25,"q":1},{"n":"Bintelli Intermediate shaft","c":"Parts","p":282.6,"q":0},{"n":"Bintelli Seat Belt","c":"Parts","p":198.43,"q":1},{"n":"Bintelli Spare Key","c":"Parts","p":25.5,"q":2},{"n":"Bintelli Steering Gear","c":"Parts","p":380.5,"q":0},{"n":"BIOFUSE 2.0 MASK","c":"Retail Showroom Item","p":43.33,"q":3},{"n":"BIOFUSE EARPLUG - CLEAR/FLURO TANGERINE","c":"Retail Showroom Item","p":9.0,"q":5},{"n":"BIOFUSE EARPLUG - USA CHARCOAL/POOL","c":"Retail Showroom Item","p":9.0,"q":4},{"n":"BIOFUSE NOSECLIP - POOL BLUE/USA CHARCOAL","c":"Retail Showroom Item","p":10.0,"q":5},{"n":"Black Lug nuts","c":"Parts","p":4.0,"q":16},{"n":"Black SS Cap","c":"Parts","p":8.75,"q":16},{"n":"BPR2ES Spark Plug","c":"Parts","p":6.67,"q":202},{"n":"Brake Adjustment Assembly","c":"Parts","p":30.0,"q":0},{"n":"Brake Compensator Assembly EZGO","c":"Parts","p":58.33,"q":2},{"n":"Brake Light Pad","c":"Parts","p":35.0,"q":42},{"n":"Brush Guard EZGO 10091516","c":"Parts","p":340.0,"q":4},{"n":"Brush Guard- Accident","c":"Parts","p":335.83,"q":0},{"n":"Bulk Battery Wires","c":"Parts","p":2.87,"q":34},{"n":"Bushing Club Car - Front","c":"Parts","p":6.38,"q":80},{"n":"Bushing Club Car -Rear","c":"Parts","p":6.93,"q":158},{"n":"Bushing Rear EZGO","c":"Parts","p":4.95,"q":135},{"n":"Bushing Sleeve","c":"Parts","p":3.75,"q":622},{"n":"Camelot Left side spindle","c":"Parts","p":220.32,"q":0},{"n":"Candy Canes- Struts","c":"Parts","p":41.67,"q":6},{"n":"Canopy Bracket","c":"Parts","p":16.83,"q":4},{"n":"Carb Choke Gasket- 603593","c":"Parts","p":5.0,"q":17},{"n":"Carb Gasket - EZGO Kawasaki 603580","c":"Parts","p":5.0,"q":17},{"n":"Carolina Yamaha G29 Rear Seat Kit- Sandstone","c":"Seat kits and seats","p":581.67,"q":0},{"n":"Cart Cover- Persons","c":"Parts","p":110.0,"q":0},{"n":"CC Belt Set","c":"Parts","p":41.5,"q":1},{"n":"CC Prec LED Light Kit","c":"Parts","p":175.0,"q":0},{"n":"CC Prec. Front Rails","c":"Parts","p":40.0,"q":2},{"n":"CC Prec. Inside Baskets","c":"Parts","p":63.0,"q":0},{"n":"CC prec. used front end assy","c":"Parts","p":100.0,"q":2},{"n":"CC Rear Springs","c":"Parts","p":49.95,"q":2},{"n":"CC Windshield Vented","c":"Windshields","p":210.0,"q":2},{"n":"CC Windshield- Tinted","c":"Parts","p":90.0,"q":1},{"n":"CCDS LIFT KIT- CODY","c":"Parts","p":271.67,"q":1},{"n":"CCVented Windshield","c":"Windshields","p":210.0,"q":0},{"n":"Center Cap- Chrome","c":"Parts","p":8.0,"q":4},{"n":"CH-Brake Pad","c":"Parts","p":20.0,"q":0},{"n":"Chamineak- New Top, Front Strut Bar, BrushGuard","c":"Parts","p":986.78,"q":1},{"n":"Chappy Charging Cable","c":"Parts","p":105.97,"q":0},{"n":"Chappy Solenoid","c":"Parts","p":240.14,"q":1},{"n":"Chordes Cart Cover","c":"Parts","p":69.95,"q":0},{"n":"CitiCar Master Cylinder","c":"Parts","p":143.67,"q":0},{"n":"Club Car 4 Pin Ignition Switch","c":"Parts","p":29.97,"q":5},{"n":"Club Car Axle Seal set","c":"Parts","p":49.83,"q":0},{"n":"Club Car Brake Cable set","c":"Parts","p":43.62,"q":5},{"n":"Club Car Charger CHCC01","c":"Chargers","p":235.29,"q":0},{"n":"Club Car Charger OEM","c":"Parts","p":420.56,"q":0},{"n":"Club Car CLutch Set","c":"Parts","p":311.33,"q":0},{"n":"Club car DS Charging port and receptacle","c":"Parts","p":61.82,"q":3},{"n":"Club Car DS High/ Low Kit","c":"Parts","p":190.0,"q":1},{"n":"Club Car DS Light Kit","c":"Parts","p":252.2,"q":0},{"n":"Club Car DS MCOR 4 Conversion Kit","c":"Parts","p":250.0,"q":0},{"n":"Club Car Executive Seat kit Gray","c":"Seat kits and seats","p":607.69,"q":0},{"n":"Club Car Foward/Reverse Switch","c":"Parts","p":40.5,"q":3},{"n":"Club Car Golf attachment","c":"Parts","p":287.62,"q":0},{"n":"Club Car Hub Front assy","c":"Parts","p":80.0,"q":39},{"n":"Club Car Key","c":"Parts","p":9.43,"q":50},{"n":"Club Car Onward Key Switch","c":"Parts","p":76.67,"q":-1},{"n":"Club car Pedal Assembly","c":"Parts","p":165.83,"q":0},{"n":"Club Car Prec. Bracket RP","c":"Parts","p":65.0,"q":0},{"n":"Club Car Prec. Key Switch Elec.","c":"Parts","p":64.23,"q":2},{"n":"Club Car Prec. Key Switch Gas","c":"Parts","p":40.0,"q":0},{"n":"Club Car Prec. rear seats stone","c":"Parts","p":150.0,"q":0},{"n":"Club Car Precedent Decal","c":"Parts","p":35.22,"q":0},{"n":"Club Car Precedent Heavy duty leaf spring kit","c":"Parts","p":157.63,"q":2},{"n":"Club Car Precedent Windshield Clear","c":"Windshields","p":213.3,"q":4},{"n":"Club Car Precedent Windshield Tinted","c":"Windshields","p":213.3,"q":2},{"n":"Club Car Pres LED Front Light","c":"Parts","p":136.67,"q":0},{"n":"Club Car Rear Hub Kit","c":"Parts","p":161.09,"q":0},{"n":"Club Car Right Side Tail Light","c":"Parts","p":33.33,"q":0},{"n":"Club Car Steering Column","c":"Parts","p":158.45,"q":0},{"n":"CLub Car Steering Rack","c":"Parts","p":107.4,"q":0},{"n":"Club Car Tan Top","c":"Parts","p":330.77,"q":1},{"n":"Club Car Tow Switch","c":"Parts","p":30.02,"q":3},{"n":"Club Car Unique Key Switch","c":"Parts","p":45.0,"q":0},{"n":"Club Cart rail kits","c":"Parts","p":474.44,"q":0},{"n":"Clutch Secondary","c":"Parts","p":389.17,"q":3},{"n":"Coil 670119","c":"Parts","p":137.07,"q":50},{"n":"Control Cable Assembly","c":"Parts","p":140.0,"q":0},{"n":"Cooler Insert","c":"Parts","p":50.0,"q":1},{"n":"Cowl","c":"Parts","p":309.68,"q":1},{"n":"Cowl, Bright White - Express L6 - 648566G0038","c":"Parts","p":157.5,"q":1},{"n":"Crossmember 10007865","c":"Parts","p":46.13,"q":5},{"n":"Cushman 2+2 S4 Windshield 113-333","c":"Windshields","p":280.0,"q":5},{"n":"Custom Seat Belt kit","c":"Parts","p":98.92,"q":0},{"n":"DC-DC converter 20A","c":"Parts","p":52.82,"q":17},{"n":"Deluxe Light Kit w/ Bucket","c":"Parts","p":105.0,"q":0},{"n":"Double Micro","c":"Parts","p":99.35,"q":4},{"n":"Double stack Lithium- Piper","c":"Parts","p":2938.67,"q":1},{"n":"Double Taje Footplate And Grab Bar","c":"Parts","p":275.0,"q":0},{"n":"Drive 2 Seat back support bracket","c":"Seat kits and seats","p":81.67,"q":1},{"n":"Drive belt - Yamaha Drive","c":"Parts","p":65.0,"q":1},{"n":"Drive Belt 10068244","c":"Parts","p":67.5,"q":35},{"n":"DS Drive Belt","c":"Parts","p":41.67,"q":2},{"n":"DS Rear Seat Kit","c":"Parts","p":450.0,"q":0},{"n":"DS Rear Seat Kit- White","c":"Seat kits and seats","p":458.33,"q":1},{"n":"EGO Hauler Hub Assembly","c":"Parts","p":44.08,"q":1},{"n":"Electric Motor EZGO/Yamaha","c":"Parts","p":750.0,"q":2},{"n":"Electric Rear Hub","c":"Parts","p":70.83,"q":5},{"n":"Electrical Motor Brake 10015818","c":"Parts","p":307.15,"q":0},{"n":"ELiTE Charger Gen2 - 10009053G03","c":"Parts","p":550.0,"q":7},{"n":"Engine Harness 659426","c":"Parts","p":625.56,"q":4},{"n":"Equalizer Rod set","c":"Parts","p":26.62,"q":5},{"n":"Evolution Battery SOC harness","c":"Parts","p":36.67,"q":0},{"n":"Exec. Long Rail Kit","c":"Parts","p":45.0,"q":1},{"n":"Executive Rear Seat Kit","c":"Parts","p":640.0,"q":0},{"n":"Executive Rear Seat Kit-","c":"Seat kits and seats","p":658.33,"q":1},{"n":"Exhaust Gasket","c":"Parts","p":5.83,"q":0},{"n":"ExoGear 28 Inch Soundbar","c":"Parts","p":550.0,"q":9},{"n":"Express 6 Rain Cover","c":"Parts","p":120.0,"q":0},{"n":"Express S4 Front and Back Floor Mats -10093346 & 10093352","c":"Parts","p":362.0,"q":1},{"n":"Ezgo Battery Hold Down","c":"Parts","p":20.98,"q":10},{"n":"EZGO Bushing repair kit","c":"Parts","p":50.0,"q":0},{"n":"EZGO Charging Port- Oval","c":"Parts","p":50.0,"q":0},{"n":"EZGO Controller","c":"Parts","p":653.33,"q":0},{"n":"EZGO electric brake drum","c":"Parts","p":71.5,"q":10},{"n":"EZGO front Fascia","c":"Parts","p":40.49,"q":3},{"n":"EZGO Front Hub Assembly","c":"Parts","p":98.67,"q":8},{"n":"EZGO Fuel Gauge 612314","c":"Parts","p":79.24,"q":1},{"n":"EZGO Fuel Pump","c":"Parts","p":74.82,"q":2},{"n":"EZGO Gas Brake Drum","c":"Parts","p":87.5,"q":14},{"n":"EZGO Gear Box","c":"Parts","p":291.5,"q":1},{"n":"EZGO Heavy duty spring kit","c":"Parts","p":167.82,"q":1},{"n":"EZGO Ignition Key Blank","c":"Parts","p":10.83,"q":12},{"n":"EZGO Key","c":"Parts","p":2.0,"q":50},{"n":"Ezgo Name Plate","c":"Parts","p":29.49,"q":2},{"n":"EZGO Name Plate","c":"Parts","p":32.33,"q":1},{"n":"EZGO Outside Baskets","c":"Parts","p":115.0,"q":2},{"n":"EZGO Rear Seat Cushions- Black","c":"Seat kits and seats","p":291.67,"q":30},{"n":"EZGO Run/Tow Switch","c":"Parts","p":33.67,"q":3},{"n":"EZGO RXV Charging Receptacle 10038492","c":"Parts","p":198.74,"q":0},{"n":"EZGO Sport Bumper 10011518","c":"Parts","p":150.0,"q":1},{"n":"EZGO starter/Generator-AMAZON","c":"Parts","p":234.95,"q":1},{"n":"EZGO TAN Lower Seat Cushion","c":"Seat kits and seats","p":140.5,"q":0},{"n":"EZGO windshield","c":"Parts","p":150.0,"q":0},{"n":"EZGO- Front Seat Cushions- Black","c":"Seat kits and seats","p":468.33,"q":0},{"n":"EZGO-Cowl","c":"Parts","p":450.0,"q":1},{"n":"FNR Cable - 603615","c":"Parts","p":146.0,"q":1},{"n":"FNR Switch CC","c":"Parts","p":25.0,"q":0},{"n":"FNR Switches- ezgo","c":"Parts","p":123.55,"q":0},{"n":"Foot Plate Bracket","c":"Parts","p":125.0,"q":0},{"n":"Front Axle Weldment - 10013964","c":"Parts","p":343.32,"q":1},{"n":"Front Axle- Accident","c":"Parts","p":225.0,"q":1},{"n":"Front Roof Strut- Accident","c":"Parts","p":284.2,"q":0},{"n":"Front Shock Absorber Kit","c":"Parts","p":77.7,"q":0},{"n":"Fuel Filter - Napa","c":"Parts","p":3.5,"q":10},{"n":"Fuel Pump - EZGO Kawasaki","c":"Parts","p":60.0,"q":0},{"n":"Gear Oil","c":"Parts","p":9.97,"q":10},{"n":"Generator Belt Gas 630587","c":"Parts","p":11.0,"q":0},{"n":"Golf cart cover 6 passenger - amy parsons","c":"Parts","p":135.0,"q":0},{"n":"Golf cart cover- 6 Passenger","c":"Parts","p":133.21,"q":1},{"n":"Golf Cart Ornament","c":"Parts","p":12.5,"q":-10},{"n":"Golf cart plate","c":"Parts","p":37.02,"q":1},{"n":"Governor Cable","c":"Parts","p":53.3,"q":1},{"n":"Grab Bar EZGO (small) - 1007798","c":"Parts","p":28.88,"q":13},{"n":"Grab Bar EZGO (Wide)","c":"Parts","p":162.1,"q":7},{"n":"Grille- Front Ezgo","c":"Parts","p":22.29,"q":1},{"n":"Hauler Windshield 10009760","c":"Parts","p":95.0,"q":1},{"n":"HD Golf cart rear leaf spring kit","c":"Parts","p":200.0,"q":1},{"n":"HD Leaf Springs","c":"Parts","p":60.0,"q":0},{"n":"Headlight Bulbs","c":"Parts","p":12.0,"q":0},{"n":"Headlight Harness","c":"Parts","p":85.0,"q":0},{"n":"headlight kit ezgo halo","c":"Parts","p":270.0,"q":0},{"n":"Headlight Switch- pull out","c":"Parts","p":22.5,"q":20},{"n":"Hellfire 23x10.5x14 Tires","c":"Wheels And Tires","p":100.0,"q":4},{"n":"High Speed Motor CC","c":"Parts","p":745.64,"q":6},{"n":"Horn 48V","c":"Parts","p":19.75,"q":-1},{"n":"Horn Button","c":"Parts","p":12.98,"q":5},{"n":"Hub Assembly- Cam","c":"Parts","p":253.33,"q":0},{"n":"HYDROSITY 2.0 - BLACK / OXID GREY / SMK","c":"Retail Showroom Item","p":22.0,"q":5},{"n":"HYDROSITY 2.0 Googles- Blue","c":"Retail Showroom Item","p":22.0,"q":3},{"n":"Igloo Cooler","c":"Retail Showroom Item","p":45.0,"q":9},{"n":"Inductive throttle sensor 647278","c":"Parts","p":82.35,"q":4},{"n":"Inferno Red Paint","c":"Parts","p":65.77,"q":1},{"n":"Inner Shim 21809G1 gas","c":"Parts","p":0.08,"q":0},{"n":"Input shaft and seal","c":"Parts","p":634.97,"q":1},{"n":"Insulated Busbar 697427","c":"Parts","p":134.75,"q":2},{"n":"IQ Controller - Club Car DS","c":"Parts","p":700.0,"q":0},{"n":"ITS EZGO 2 Pin","c":"Parts","p":35.32,"q":1},{"n":"ITS Pedal Box","c":"Parts","p":84.36,"q":0},{"n":"Joes Liberty Trunks","c":"Parts","p":727.1,"q":2},{"n":"JR ADVENTURE MASK - BLUE","c":"Retail Showroom Item","p":22.0,"q":2},{"n":"JUNIOR ADVENTURE MASK- pink","c":"Retail Showroom Item","p":22.0,"q":2},{"n":"JUNIOR BIOFUSE 2.0 MASK","c":"Retail Showroom Item","p":40.0,"q":3},{"n":"Kawasaki Exhaust Manifold","c":"Parts","p":81.67,"q":2},{"n":"Key Switch Rivets","c":"Parts","p":2.8,"q":0},{"n":"KIDS SUNNY G POP SEASIDERS PRINT - USA Googles","c":"Retail Showroom Item","p":24.0,"q":5},{"n":"KIDS SUNNY G SEASIDERS- Blue","c":"Retail Showroom Item","p":22.0,"q":5},{"n":"Kozip TXT Brown seat set","c":"Seat kits and seats","p":650.0,"q":2},{"n":"Kroozie2.0 _Black","c":"Parts","p":23.0,"q":1},{"n":"Kroozie2.0 _Blue","c":"Parts","p":23.0,"q":3},{"n":"Kroozie2.0 _Hot Pink","c":"Parts","p":23.0,"q":2},{"n":"Kroozie2.0 _Sea Foam","c":"Parts","p":23.0,"q":2},{"n":"L/H Spindle assembly","c":"Parts","p":109.42,"q":0},{"n":"LED Light Bulb - Axium (2 Pack)","c":"Parts","p":60.0,"q":0},{"n":"LED Side Mirror","c":"Parts","p":60.75,"q":3},{"n":"LH Prec. Cables","c":"Parts","p":43.0,"q":0},{"n":"LH Strut Cover-10048045G01","c":"Parts","p":4.48,"q":1},{"n":"Liberty Cart Cover","c":"Parts","p":565.0,"q":0},{"n":"Liberty Chair Rack","c":"Parts","p":266.67,"q":2},{"n":"Liberty Front Roof Strut","c":"Parts","p":232.55,"q":1},{"n":"Liberty Headlight 651411G04","c":"Parts","p":185.02,"q":2},{"n":"Liberty On Board Charger","c":"Chargers","p":736.25,"q":1},{"n":"Liberty Seat Back 10046624G19","c":"Seat kits and seats","p":374.98,"q":49},{"n":"Liberty Seat Belt kit- 10038050","c":"Seat kits and seats","p":475.83,"q":1},{"n":"Liberty Seat Bottom 629269G3414","c":"Seat kits and seats","p":321.05,"q":23},{"n":"Liberty Side Mirrors","c":"Parts","p":51.65,"q":0},{"n":"Lift Kit RXV 4\" 3.0","c":"Parts","p":392.5,"q":1},{"n":"Limit Switch","c":"Parts","p":64.22,"q":0},{"n":"Limit Switch - 72736g01","c":"Parts","p":52.59,"q":4},{"n":"Lock Nut - 601709 EZGO GAS","c":"Parts","p":2.84,"q":8},{"n":"MCOR 2","c":"Parts","p":114.43,"q":2},{"n":"MCOR-4","c":"Parts","p":131.08,"q":10},{"n":"MG - 26/10/10","c":"Parts","p":180.0,"q":0},{"n":"MG - EZGO Temp Sensor","c":"Parts","p":53.92,"q":0},{"n":"MG - LH Brake Assy","c":"Parts","p":133.25,"q":0},{"n":"MG - Yamaha Speed Sensor","c":"Parts","p":95.0,"q":0},{"n":"MG-Battery Top Post NAPA","c":"Parts","p":130.0,"q":0},{"n":"MG-Brake Assy RH","c":"Parts","p":103.94,"q":0},{"n":"MG-Brake Drum Washer 606945","c":"Parts","p":3.52,"q":0},{"n":"MG-Carb FS4500","c":"Parts","p":373.05,"q":0},{"n":"MG-Charger Port Club Car","c":"Parts","p":94.33,"q":0},{"n":"MG-Charger Port Harness 673527","c":"Parts","p":287.94,"q":0},{"n":"MG-DSFNR Switch","c":"Parts","p":173.8,"q":0},{"n":"MG-Headlight Kit Club Car","c":"Parts","p":175.5,"q":0},{"n":"MG-Oil Seal 639738","c":"Parts","p":20.01,"q":0},{"n":"MG-Retus Rack Assy","c":"Parts","p":114.4,"q":0},{"n":"Micro switch black","c":"Parts","p":5.75,"q":0},{"n":"Mirror - 5 panel","c":"Parts","p":20.83,"q":17},{"n":"Mitchell- Seat Cushion","c":"Seat kits and seats","p":168.33,"q":0},{"n":"Modz 36 Volt Lithium Battery","c":"Batteries","p":1680.0,"q":0},{"n":"Modz Club Car Battery Charger","c":"Chargers","p":325.0,"q":1},{"n":"Muffler assembly- 695386","c":"Parts","p":444.08,"q":0},{"n":"NamePlate-10011930","c":"Parts","p":12.49,"q":1},{"n":"Navitas TSX Controller","c":"Parts","p":710.0,"q":0},{"n":"New Pull off Rims- !2Inch","c":"Wheels And Tires","p":340.0,"q":0},{"n":"NGK CR4HSA Spark Plug","c":"Parts","p":6.8,"q":12},{"n":"Oil","c":"Parts","p":4.3,"q":201.5},{"n":"Oil Filter- EZGO","c":"Parts","p":9.52,"q":34},{"n":"OS TXT Light Kit","c":"Parts","p":270.0,"q":0},{"n":"Park Brake Latch Kit Prec. and DS","c":"Parts","p":45.0,"q":0},{"n":"Pedal Box Assembly 660447","c":"Parts","p":459.15,"q":0},{"n":"pedal micro 25861g01","c":"Parts","p":13.78,"q":8},{"n":"Pedal Switch","c":"Parts","p":160.0,"q":0},{"n":"PF12031 Rear fender flares","c":"Parts","p":24.15,"q":1},{"n":"Platinum Cowl","c":"Parts","p":449.58,"q":1},{"n":"Precedent Black Seat cushions","c":"Seat kits and seats","p":158.33,"q":1},{"n":"Precedent Front Lower Cushion","c":"Parts","p":350.0,"q":1},{"n":"Precedent Rear seat Kit- White","c":"Seat kits and seats","p":458.33,"q":1},{"n":"Precedent Steering Rack","c":"Parts","p":114.4,"q":0},{"n":"Premium Steering Wheel - 602980","c":"Parts","p":38.99,"q":15},{"n":"PRNTD NPRN SWM VST 430- Swim Vest Blue","c":"Retail Showroom Item","p":40.0,"q":2},{"n":"PRNTD NPRN SWM VST 800- Swim Vest Pink","c":"Retail Showroom Item","p":40.0,"q":2},{"n":"Rear Axle Bearing Kit","c":"Parts","p":35.32,"q":0},{"n":"Rear Bearing -Gas EZGO 6205","c":"Parts","p":20.0,"q":25},{"n":"Rear Brake Drums for Club Car Precedent (2)","c":"Parts","p":105.98,"q":0},{"n":"Rear Footplate","c":"Parts","p":113.33,"q":0},{"n":"Rear Footrest kit","c":"Parts","p":185.0,"q":6},{"n":"Rear Grab Bar for Seat kit","c":"Seat kits and seats","p":70.0,"q":1},{"n":"Rear Leaf SPring Kit - Club Car","c":"Parts","p":110.0,"q":0},{"n":"Rear Leaf Spring set","c":"Parts","p":150.0,"q":0},{"n":"Rear Safety Bar - Universal","c":"Parts","p":60.0,"q":0},{"n":"Rear seat bottom assembly 699321G04","c":"Parts","p":131.0,"q":0},{"n":"Rear Seat Cushion - Club Car- Gray","c":"Seat kits and seats","p":130.0,"q":1},{"n":"Rear Seat Kit 10027402","c":"Seat kits and seats","p":812.5,"q":3},{"n":"Rear Shocks- Club car","c":"Parts","p":70.12,"q":0},{"n":"Receiver Hitch 10030068","c":"Parts","p":130.75,"q":0},{"n":"Refresh Windshield","c":"Windshields","p":158.33,"q":0},{"n":"remove","c":"Wheels And Tires","p":429.0,"q":0},{"n":"Reverse Buzzer","c":"Parts","p":15.1,"q":4},{"n":"Revolver w Stinger 10\" Tires","c":"Wheels And Tires","p":139.38,"q":4},{"n":"Robbins engine valve cover gasket","c":"Parts","p":45.83,"q":1},{"n":"Robins clutch assembly","c":"Parts","p":486.25,"q":0},{"n":"Roy Pow Cord","c":"Chargers","p":20.0,"q":0},{"n":"Roy Pow Lithium Battery","c":"Batteries","p":2600.0,"q":0},{"n":"roy pow on board charging port","c":"Parts","p":100.0,"q":1},{"n":"Roy Pow On board receptacle","c":"Parts","p":50.0,"q":1},{"n":"RoyPow Charger Plug","c":"Chargers","p":50.0,"q":2},{"n":"Run/Tow switch ezgo","c":"Parts","p":60.0,"q":0},{"n":"RXV back rack","c":"Parts","p":75.0,"q":1},{"n":"RXV Controller","c":"Parts","p":360.0,"q":2},{"n":"RXV Fascia Bumper 10034004","c":"Parts","p":84.23,"q":0},{"n":"RXV Refresh windshield-TORO","c":"Windshields","p":213.3,"q":2},{"n":"RXV SOC fuel meter 612314","c":"Parts","p":79.24,"q":1},{"n":"rxv speed sensor kit 614252","c":"Parts","p":164.8,"q":0},{"n":"Samsung SDI Lithium Battery","c":"Batteries","p":1400.0,"q":0},{"n":"Scan Tool Cable","c":"Parts","p":81.49,"q":1},{"n":"Scorecard holder Assy - 607925","c":"Parts","p":6.79,"q":15},{"n":"SEAGRASS BIKE BASKET- Coral Sunset","c":"Parts","p":42.66,"q":2},{"n":"SEAGRASS BIKE BASKET- Costal Blue","c":"Parts","p":42.66,"q":0},{"n":"Seal- Cam","c":"Parts","p":10.83,"q":0},{"n":"Seat Back EZGO (gray) 10042640g102","c":"Seat kits and seats","p":112.74,"q":7},{"n":"Seat Belt Kit- 4Pass 10033528","c":"Seat kits and seats","p":325.0,"q":1},{"n":"Seat belt kit- 6 paasenger","c":"Parts","p":561.87,"q":1},{"n":"Seat Cushion Set- Sandstone","c":"Seat kits and seats","p":168.33,"q":1},{"n":"Seatbelt/Pod kit","c":"Seat kits and seats","p":142.84,"q":3},{"n":"Shibumi 2 Chair clip","c":"Retail Showroom Item","p":35.0,"q":5},{"n":"Shibumi Classic Chair- Pink","c":"Retail Showroom Item","p":175.0,"q":6},{"n":"Shibumi Classic Chair- Sea","c":"Retail Showroom Item","p":175.0,"q":-2},{"n":"Shibumi Classic Chair- Sky","c":"Retail Showroom Item","p":175.0,"q":4},{"n":"Shibumi Classic Ocean Shade","c":"Retail Showroom Item","p":295.0,"q":1},{"n":"Shibumi Classic Sea Glass Shade","c":"Retail Showroom Item","p":295.0,"q":0},{"n":"Shibumi Classic Shade- Coral","c":"Retail Showroom Item","p":295.0,"q":3},{"n":"Shibumi Classic shade- Deep Water","c":"Retail Showroom Item","p":295.0,"q":0},{"n":"Shibumi Classic Shade-Biscayne Tide","c":"Retail Showroom Item","p":298.0,"q":3},{"n":"Shibumi Classic Shade-South Beach Sunset","c":"Retail Showroom Item","p":298.0,"q":3},{"n":"Shibumi Classic Sunset Shade","c":"Retail Showroom Item","p":295.0,"q":1},{"n":"Shibumi Mini Shade- Ocean","c":"Retail Showroom Item","p":215.0,"q":6},{"n":"Shibumi Shovel","c":"Retail Showroom Item","p":20.0,"q":3},{"n":"Shibumi Tall Chair- Sea","c":"Retail Showroom Item","p":195.0,"q":1},{"n":"Shibumi Tall Chair- Sky","c":"Retail Showroom Item","p":195.0,"q":0},{"n":"Shibumi XL Cup Holder","c":"Retail Showroom Item","p":25.0,"q":8},{"n":"Shifter Ball Ends","c":"Parts","p":5.0,"q":0},{"n":"Side Post Battery Bolt","c":"Parts","p":4.15,"q":3},{"n":"Silverwolf EZGO Motor Conversion","c":"Parts","p":1350.0,"q":0},{"n":"SKOOGLES- Googles- blue","c":"Retail Showroom Item","p":18.0,"q":4},{"n":"SKOOGLES- Pink Googles","c":"Retail Showroom Item","p":18.0,"q":2},{"n":"snap rings","c":"Parts","p":8.33,"q":16},{"n":"Snap Rings 26814G01","c":"Parts","p":24.84,"q":37},{"n":"Solenoid 12V","c":"Parts","p":83.33,"q":6},{"n":"Solenoid 48V 672554","c":"Parts","p":49.47,"q":9},{"n":"Soundbar 28\" Wired- Warranty","c":"Parts","p":1089.32,"q":1},{"n":"SoundBar T- Bracket","c":"Parts","p":65.17,"q":3},{"n":"Spacer 1 inch kit 10010543","c":"Parts","p":418.32,"q":3},{"n":"Speed Sensor C Car -AM","c":"Parts","p":22.25,"q":1},{"n":"Speed Sensor Club Car DS","c":"Parts","p":110.0,"q":0},{"n":"Speed Sensor Harness 620422","c":"Parts","p":66.65,"q":0},{"n":"Spindle Assembly- Cam.","c":"Parts","p":111.65,"q":0},{"n":"Standard Brake Cable Set","c":"Parts","p":146.52,"q":2},{"n":"Standard Side View Mirrors","c":"Parts","p":35.0,"q":8},{"n":"starter belt - club car/ yamaha","c":"Parts","p":18.0,"q":3},{"n":"Starter Generator Belt 16548g1","c":"Parts","p":28.58,"q":22},{"n":"State of Charge Meter - 48V","c":"Parts","p":52.5,"q":17},{"n":"Steeleng 22x11x10 AT P334","c":"Parts","p":106.67,"q":4},{"n":"Steeleng 23x10.5x12 AT","c":"Wheels And Tires","p":115.0,"q":0},{"n":"Steeleng CC 48V Charger","c":"Parts","p":325.0,"q":0},{"n":"Steeleng Yamaha Charger 48V","c":"Chargers","p":325.0,"q":0},{"n":"Steering Box Assembly - 74605g01","c":"Parts","p":456.15,"q":1},{"n":"Steering Column- 70758G05","c":"Parts","p":342.5,"q":0},{"n":"Steering Rack Assembly- 10033613","c":"Parts","p":221.41,"q":0},{"n":"Stinger 23x10.5-14 Tire P3090","c":"Parts","p":99.33,"q":0},{"n":"Strut- Rental cart","c":"Parts","p":358.18,"q":1},{"n":"Subaru Fuel Injector","c":"Parts","p":42.4,"q":1},{"n":"Summit Charger","c":"Parts","p":558.86,"q":4},{"n":"Summit Pigtail - Club Car","c":"Parts","p":75.0,"q":1},{"n":"Summit Pigtail - EZGO","c":"Parts","p":75.0,"q":2},{"n":"Summit Pigtail - EZGO Oval","c":"Parts","p":50.0,"q":0},{"n":"Summit Pigtail - Yamaha New","c":"Parts","p":75.0,"q":1},{"n":"Summit Pigtail - Yamaha Old","c":"Parts","p":75.0,"q":0},{"n":"SWIM STAR - FLUO GREEN SURF PENGUIN","c":"Retail Showroom Item","p":31.67,"q":1},{"n":"SWIM STAR Swimmies- Pink","c":"Retail Showroom Item","p":31.67,"q":2},{"n":"Takeoff Tire 4seat","c":"Parts","p":75.0,"q":4},{"n":"Tan 116 Top Kit- New Built","c":"Parts","p":1100.0,"q":1},{"n":"Team Secondary Clutch","c":"Parts","p":445.77,"q":0},{"n":"Tempo Body Kit","c":"Parts","p":642.86,"q":0},{"n":"Throttle Body 658022","c":"Parts","p":1252.6,"q":7},{"n":"Tie Rod - 70876g02","c":"Parts","p":144.82,"q":1},{"n":"Toro Drive Belt","c":"Parts","p":200.83,"q":2},{"n":"Toro Power Cord","c":"Parts","p":31.17,"q":0},{"n":"Toro V Belt","c":"Parts","p":42.17,"q":2},{"n":"TR1005 22x11-10 AT P334","c":"Wheels And Tires","p":106.67,"q":0},{"n":"TR1203 22x10.5-12 Stinger","c":"Wheels And Tires","p":130.83,"q":8},{"n":"TR1211 215/40-12","c":"Wheels And Tires","p":90.0,"q":0},{"n":"TR1212 215/35-12","c":"Wheels And Tires","p":70.0,"q":1},{"n":"TR1213 – STEELENG 215/50-12 Comfort Ride Street","c":"Wheels And Tires","p":75.0,"q":2},{"n":"TR1403 23x10-14 AT","c":"Wheels And Tires","p":111.67,"q":0},{"n":"Trailer hitch","c":"Parts","p":50.0,"q":1},{"n":"Trailer Hub","c":"Parts","p":122.5,"q":0},{"n":"Turn Signal","c":"Parts","p":90.0,"q":0},{"n":"Turn Signal EZGO - 615236","c":"Parts","p":208.3,"q":0},{"n":"Turn Signal Kit - 699044 8 pin connector kit","c":"Parts","p":261.07,"q":1},{"n":"turn signal kit - mg","c":"Parts","p":110.75,"q":11},{"n":"TXT Black Complete Seat Kit","c":"Seat kits and seats","p":550.0,"q":0},{"n":"TXT black rear seat cushions- rentals","c":"Seat kits and seats","p":166.67,"q":0},{"n":"TXT Black Seat Kit (Bottom and Back)","c":"Seat kits and seats","p":765.0,"q":60},{"n":"TXT High Low LED light kit","c":"Parts","p":182.0,"q":1},{"n":"TXT Rear Tail Light kit","c":"Parts","p":160.0,"q":0},{"n":"TXT Refresh Windshield- 113-881C","c":"Windshields","p":150.0,"q":3},{"n":"TXT Refresh Windshield- 113-881T","c":"Windshields","p":150.0,"q":1},{"n":"TXT Tan Rear Seat cushions","c":"Seat kits and seats","p":166.67,"q":0},{"n":"TXT Tan seat back- rentals","c":"Seat kits and seats","p":291.67,"q":0},{"n":"TXT Tan seat bottom","c":"Seat kits and seats","p":391.67,"q":0},{"n":"Unique Key Switch - EZGO","c":"Parts","p":65.0,"q":0},{"n":"Universal Seat Belt Kit - 10l0l","c":"Seat kits and seats","p":125.0,"q":2},{"n":"USB Port","c":"Parts","p":16.58,"q":0},{"n":"Used Charger","c":"Chargers","p":275.0,"q":1},{"n":"Used Club Car Differential","c":"Parts","p":325.0,"q":0},{"n":"Used Wheels & Tires","c":"Parts","p":375.0,"q":0},{"n":"Valve stem","c":"Parts","p":2.5,"q":93},{"n":"Vatrer On board charging port","c":"Parts","p":50.0,"q":0},{"n":"Venon Black Wheels with thunderbolt tires","c":"Wheels And Tires","p":996.67,"q":1},{"n":"Volt Regulator-MG","c":"Parts","p":75.4,"q":0},{"n":"Voltage Regulator","c":"Parts","p":105.0,"q":7},{"n":"VR Sensor","c":"Parts","p":43.34,"q":0},{"n":"Wanda 215/35R14 Tire Set","c":"Wheels And Tires","p":410.0,"q":0},{"n":"Warranty Battery","c":"Batteries","p":300.0,"q":0},{"n":"Washer( Shock Absorber) - 10435g1","c":"Parts","p":1.01,"q":50},{"n":"Wide Bar Chair Rack","c":"Parts","p":250.0,"q":3},{"n":"Windshield DS new style-111-236","c":"Windshields","p":150.0,"q":2},{"n":"WINDSHIELD MOAB VENTED FOR CCDS (2000-UP) TINTED","c":"Windshields","p":170.0,"q":1},{"n":"yamaha air filter","c":"Parts","p":50.0,"q":0},{"n":"Yamaha Carb Gaskets","c":"Parts","p":7.93,"q":1},{"n":"Yamaha Choke cable","c":"Parts","p":49.93,"q":0},{"n":"Yamaha Drive 2 Carburetor","c":"Parts","p":131.67,"q":0},{"n":"Yamaha Drive 2 Windshield","c":"Windshields","p":130.0,"q":0},{"n":"Yamaha Drive LED headlight kit- AM","c":"Parts","p":93.32,"q":0},{"n":"Yamaha Drive LED Light Kit","c":"Parts","p":150.0,"q":1},{"n":"Yamaha Front Hub","c":"Parts","p":143.33,"q":6},{"n":"Yamaha Fuel Pump","c":"Parts","p":24.42,"q":2},{"n":"Yamaha Input shaft seal","c":"Parts","p":22.5,"q":1},{"n":"Yamaha Key","c":"Parts","p":4.67,"q":18},{"n":"Yamaha lighting kit","c":"Parts","p":293.02,"q":0},{"n":"Yamaha Passenger Axle kit","c":"Parts","p":151.73,"q":0},{"n":"yamaha rear axle bearing","c":"Parts","p":34.0,"q":6},{"n":"yamaha snap rings (for rear axle bearing)","c":"Parts","p":10.0,"q":0},{"n":"Yamaha Starter","c":"Parts","p":185.0,"q":1},{"n":"yamaha tail light assembly","c":"Parts","p":141.67,"q":1},{"n":"Yamaha Tow/Run Switch","c":"Parts","p":25.98,"q":5},{"n":"Yamaha Windhshied","c":"Windshields","p":135.0,"q":0}];
+const INVENTORY = INV_ITEMS.map(i => i.n);
+const INV_BY_NAME = {};
+INV_ITEMS.forEach(i => { INV_BY_NAME[i.n.toLowerCase()] = i; });
+function invItem(name) { return INV_BY_NAME[String(name || '').replace(/\s+/g, ' ').trim().toLowerCase()]; }
+let newParts = [];
+
+// ========== INVENTORY PRICES & STOCK ==========
+function inventoryPrice(name) { const it = invItem(name); return it ? it.p : 0; }
+
+// Price saved on the repair when the part was added; older entries fall back to the inventory price
+function partPrice(r, name) {
+  const saved = r.partPrice && r.partPrice[name];
+  return saved > 0 ? saved : inventoryPrice(name);
+}
+function partsTotal(r) {
+  return (r.parts || []).reduce((n, name) => n + qtyOf(r, name) * partPrice(r, name), 0);
+}
+function priceTag(price, qty) {
+  if (!(price > 0)) return '';
+  return `<span class="each">@ ${money(price)}${qty > 1 ? ' = <b>' + money(price * qty) + '</b>' : ''}</span>`;
+}
+function ticketTotal(r) {
+  const parts = partsTotal(r), labor = laborTotal(r);
+  if (!parts && !labor) return '';
+  return `<div class="ticket-total"><span>Parts: <b>${money(parts)}</b></span><span>Labor: <b>${money(labor)}</b></span><span class="grand">Total: ${money(parts + labor)}</span></div>`;
+}
+
+// Quantity of each part on repairs dated after the snapshot
+function usedSinceSnapshot() {
+  const used = {};
+  repairs.filter(r => (r.date || '') > INVENTORY_AS_OF).forEach(r => (r.parts || []).forEach(name => {
+    const key = String(name).replace(/\s+/g, ' ').trim().toLowerCase();
+    used[key] = (used[key] || 0) + qtyOf(r, name);
+  }));
+  return used;
+}
+function stockLeft(item, used) {
+  return item.q - ((used || usedSinceSnapshot())[item.n.toLowerCase()] || 0);
+}
+function stockMeta(item) {
+  if (!item) return '';
+  const left = stockLeft(item);
+  const stock = left <= 0 ? '<span class="out">Out of stock</span>' : left <= 2 ? `<span class="low">${fmtQty(left)} left</span>` : `${fmtQty(left)} in stock`;
+  return `<span class="sug-meta">${item.p > 0 ? money(item.p) + ' · ' : ''}${stock}</span>`;
+}
+function fmtQty(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+
+let invWin = null;
+
+function openInventory() {
+  invWin = window.open('', 'frippInventory', 'width=1100,height=850,scrollbars=yes,resizable=yes');
+  if (!invWin) {
+    alert('The inventory window was blocked. Please allow pop-ups for this page and click Inventory again.');
+    return;
+  }
+  renderInventory();
+  invWin.focus();
+}
+
+function refreshInventoryCounts() {
+  if (!invWin || invWin.closed || !invWin.applyInventoryCounts) return;
+  const used = usedSinceSnapshot();
+  invWin.applyInventoryCounts(INV_ITEMS.map(i => [used[i.n.toLowerCase()] || 0, stockLeft(i, used)]));
+}
+
+function renderInventory() {
+  const asOf = formatDate(INVENTORY_AS_OF);
+  const cats = [...new Set(INV_ITEMS.map(i => i.c))].sort();
+  const rows = INV_ITEMS.map((i, idx) => `
+        <tr data-i="${idx}" data-cat="${esc(i.c)}" data-name="${esc(i.n.toLowerCase())}">
+          <td><strong>${esc(i.n)}</strong></td>
+          <td class="cat">${esc(i.c)}</td>
+          <td class="num">${i.p > 0 ? money(i.p) : '—'}</td>
+          <td class="num">${fmtQty(i.q)}</td>
+          <td class="num used"></td>
+          <td class="num left"></td>
+          <td class="num value"></td>
+        </tr>`).join('');
+  const doc = invWin.document;
+  doc.open();
+  doc.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parts Inventory — Fripp Island Excursions</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Outfit', sans-serif; background: #f5f5f5; padding: 20px; color: #333; }
+.top { background: linear-gradient(135deg, #060f1e 0%, #0B1E3D 100%); color: white; padding: 18px 20px; border-radius: 8px 8px 0 0; border-bottom: 3px solid #D4AF37; }
+.top h1 { font-size: 22px; }
+.top p { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+.box { background: white; border-radius: 0 0 8px 8px; padding: 16px; }
+.tiles { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.tile { flex: 1; min-width: 150px; background: #f9f9f9; border: 1px solid #e5e5e5; border-radius: 8px; padding: 10px 12px; }
+.tile b { display: block; font-size: 20px; color: #0B1E3D; }
+.tile span { font-size: 11px; color: #666; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font-size: 12px; }
+.filters input[type=text], .filters select { padding: 7px 10px; border: 1px solid #ddd; border-radius: 6px; font-family: inherit; font-size: 12px; }
+.filters input[type=text] { flex: 1; min-width: 220px; }
+.filters button { padding: 7px 12px; background: #0B1E3D; color: white; border: none; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { text-align: left; padding: 7px 8px; color: #666; font-weight: 600; border-bottom: 2px solid #e5e5e5; position: sticky; top: 0; background: white; }
+td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+.num { text-align: right; white-space: nowrap; }
+td.cat { color: #666; }
+tr.out td.left { color: #b91c1c; font-weight: 700; }
+tr.low td.left { color: #b45309; font-weight: 700; }
+td.used { color: #0B1E3D; }
+.note { color: #999; font-size: 11px; margin-top: 10px; }
+@media print { body { padding: 0; background: white; } .filters { display: none; } th { position: static; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>📦 Parts Inventory</h1>
+  <p>Fripp Island Excursions — snapshot of ${asOf}, minus parts on repairs logged after that date</p>
+</div>
+<div class="box">
+  <div class="tiles">
+    <div class="tile"><b id="t-items"></b><span>Parts listed</span></div>
+    <div class="tile"><b id="t-instock"></b><span>In stock</span></div>
+    <div class="tile"><b id="t-out"></b><span>Out of stock</span></div>
+    <div class="tile"><b id="t-used"></b><span>Used since ${asOf}</span></div>
+    <div class="tile"><b id="t-value"></b><span>Stock value (at price)</span></div>
+  </div>
+  <div class="filters">
+    <input type="text" id="q" placeholder="Search parts..." oninput="filterRows()" autofocus>
+    <select id="cat" onchange="filterRows()"><option value="">All categories</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <select id="stock" onchange="filterRows()">
+      <option value="">All stock levels</option>
+      <option value="in">In stock</option>
+      <option value="low">Low (2 or fewer)</option>
+      <option value="out">Out of stock</option>
+      <option value="used">Used since ${asOf}</option>
+    </select>
+    <span id="shown"></span>
+    <button onclick="window.print()">🖨️ Print</button>
+  </div>
+  <table>
+    <thead><tr><th>Part</th><th>Category</th><th class="num">Price</th><th class="num">On hand ${asOf}</th><th class="num">Used since</th><th class="num">Est. left</th><th class="num">Value</th></tr></thead>
+    <tbody id="rows">${rows}</tbody>
+  </table>
+  <p class="note">"Used since" counts parts on repairs dated after ${asOf}. To refresh the on-hand numbers, a new inventory snapshot needs to be loaded into the log.</p>
+</div>
+<script>
+const PRICES = ${JSON.stringify(INV_ITEMS.map(i => i.p))};
+let counts = [];
+const money = n => '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
+function applyInventoryCounts(c) {
+  counts = c;
+  let inStock = 0, out = 0, used = 0, value = 0;
+  document.querySelectorAll('#rows tr').forEach(tr => {
+    const i = +tr.dataset.i, u = c[i][0], left = c[i][1];
+    tr.querySelector('.used').textContent = u ? fmt(u) : '';
+    tr.querySelector('.left').textContent = fmt(left);
+    tr.querySelector('.value').textContent = left > 0 && PRICES[i] > 0 ? money(left * PRICES[i]) : '';
+    tr.className = left <= 0 ? 'out' : left <= 2 ? 'low' : '';
+    if (left > 0) { inStock++; value += left * PRICES[i]; } else out++;
+    used += u;
+  });
+  document.getElementById('t-items').textContent = c.length;
+  document.getElementById('t-instock').textContent = inStock;
+  document.getElementById('t-out').textContent = out;
+  document.getElementById('t-used').textContent = fmt(used);
+  document.getElementById('t-value').textContent = money(value);
+  filterRows();
+}
+function filterRows() {
+  const words = document.getElementById('q').value.toLowerCase().split(/\\s+/).filter(Boolean);
+  const cat = document.getElementById('cat').value, stock = document.getElementById('stock').value;
+  let shown = 0;
+  document.querySelectorAll('#rows tr').forEach(tr => {
+    const i = +tr.dataset.i, u = counts[i] ? counts[i][0] : 0, left = counts[i] ? counts[i][1] : 0;
+    const ok = words.every(w => tr.dataset.name.includes(w)) && (!cat || tr.dataset.cat === cat) &&
+      (!stock || (stock === 'in' && left > 0) || (stock === 'low' && left > 0 && left <= 2) || (stock === 'out' && left <= 0) || (stock === 'used' && u > 0));
+    tr.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  document.getElementById('shown').textContent = shown + ' shown';
+}
+if (window.opener && window.opener.refreshInventoryCounts) window.opener.refreshInventoryCounts();
+<\/script>
+</body>
+</html>`);
+  doc.close();
+  refreshInventoryCounts();
+}
+
+
+function esc(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function matchInventory(query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (query.trim().length < 2) return [];
+  const hits = [];
+  INVENTORY.forEach((name, i) => {
+    const lower = name.toLowerCase();
+    if (words.every(w => lower.includes(w))) hits.push({ i: i, starts: lower.startsWith(words[0]) });
+  });
+  return hits.sort((a, b) => (b.starts - a.starts) || (a.i - b.i)).slice(0, 8).map(h => h.i);
+}
+
+function showSuggestions(ctx) {
+  const typed = document.getElementById('add-part-' + ctx).value.trim();
+  const box = document.getElementById('suggest-' + ctx);
+  if (typed.length < 2) { box.innerHTML = ''; return; }
+  const matches = matchInventory(typed);
+  const exact = matches.some(i => INVENTORY[i].toLowerCase() === typed.toLowerCase());
+  box.innerHTML = matches.map(i =>
+    `<div class="suggestion" onmousedown="event.preventDefault()" onclick="pickPart('${ctx}', ${i})"><span>${esc(INVENTORY[i])}</span>${stockMeta(INV_ITEMS[i])}</div>`
+  ).join('') + (exact ? '' :
+    `<div class="suggestion custom" onmousedown="event.preventDefault()" onclick="addParts('${ctx}')">➕ Add "${esc(typed)}" (not in inventory)</div>`);
+}
+
+function hideSuggestions(ctx) {
+  setTimeout(() => {
+    const box = document.getElementById('suggest-' + ctx);
+    if (box) box.innerHTML = '';
+  }, 150);
+}
+
+function pickPart(ctx, index) {
+  document.getElementById('add-part-' + ctx).value = '';
+  document.getElementById('suggest-' + ctx).innerHTML = '';
+  saveParts(ctx, [INVENTORY[index]]);
+}
+
+function addParts(ctx) {
+  const input = document.getElementById('add-part-' + ctx);
+  const parts = input.value.split(',').map(p => p.trim()).filter(p => p.length > 0);
+  input.value = '';
+  document.getElementById('suggest-' + ctx).innerHTML = '';
+  if (parts.length) saveParts(ctx, parts);
+}
+
+function qtyOf(r, name) {
+  const q = r.partQty && r.partQty[name];
+  return q > 0 ? q : 1;
+}
+
+function renderNewParts() {
+  document.getElementById('new-parts-chips').innerHTML = newParts.map((p, i) =>
+    `<span class="part-tag">${esc(p.name)}<span class="qty"><button type="button" title="One fewer" onclick="newPartQty(${i}, -1)">−</button>Qty ${p.qty}<button type="button" title="One more" onclick="newPartQty(${i}, 1)">+</button></span>${priceTag(p.price, p.qty)}<span class="remove" title="Remove this part" onclick="newParts.splice(${i}, 1); renderNewParts()">✕</span></span>`
+  ).join('');
+}
+
+function newPartQty(index, delta) {
+  newParts[index].qty = Math.max(1, newParts[index].qty + delta);
+  renderNewParts();
+}
+
+async function updateRepair(id, changes, what) {
+  try {
+    updateStatus('syncing');
+    await repairsCol.doc(id).update(changes);
+    updateStatus('online');
+  } catch (error) {
+    console.error("Error " + what + ":", error);
+    alert('Error: ' + error.message);
+    updateStatus('error');
+    renderRepairs();
+  }
+}
+
+// Uses the number in the Qty box; adding a part that is already on the list adds to its quantity
+function saveParts(ctx, parts) {
+  const qtyBox = document.getElementById('add-qty-' + ctx);
+  const qty = Math.max(1, parseInt(qtyBox && qtyBox.value, 10) || 1);
+  if (qtyBox) qtyBox.value = 1;
+  if (ctx === 'new') {
+    parts.forEach(name => {
+      const existing = newParts.find(p => p.name === name);
+      if (existing) existing.qty += qty; else newParts.push({ name: name, qty: qty, price: inventoryPrice(name) });
+    });
+    renderNewParts();
+    return;
+  }
+  const r = repairs.find(x => x.id === ctx);
+  if (!r) return;
+  const have = r.parts || [];
+  const partQty = Object.assign({}, r.partQty);
+  parts.forEach(name => {
+    partQty[name] = (have.includes(name) || partQty[name]) ? (partQty[name] > 0 ? partQty[name] : 1) + qty : qty;
+  });
+  const prices = Object.assign({}, r.partPrice);
+  parts.forEach(name => { if (!(prices[name] > 0) && inventoryPrice(name) > 0) prices[name] = inventoryPrice(name); });
+  updateRepair(ctx, { parts: firebase.firestore.FieldValue.arrayUnion(...parts), partQty: partQty, partPrice: prices }, 'adding parts');
+}
+
+function changeQty(id, index, delta) {
+  const r = repairs.find(x => x.id === id);
+  if (!r) return;
+  const name = r.parts[index];
+  const partQty = Object.assign({}, r.partQty);
+  partQty[name] = Math.max(1, qtyOf(r, name) + delta);
+  updateRepair(id, { partQty: partQty }, 'changing quantity');
+}
+
+function removePart(id, index) {
+  const r = repairs.find(x => x.id === id);
+  if (!r) return;
+  const name = r.parts[index];
+  if (!confirm('Remove "' + name + '" from this repair?')) return;
+  const partQty = Object.assign({}, r.partQty);
+  delete partQty[name];
+  const prices = Object.assign({}, r.partPrice);
+  delete prices[name];
+  updateRepair(id, { parts: firebase.firestore.FieldValue.arrayRemove(name), partQty: partQty, partPrice: prices }, 'removing part');
+}
+
+async function toggleChecklistItem(id, key, checked) {
+  try {
+    updateStatus('syncing');
+    await repairsCol.doc(id).update({ ['checklist.' + key]: checked });
+    updateStatus('online');
+  } catch (error) {
+    console.error("Error updating checklist:", error);
+    alert('Error: ' + error.message);
+    updateStatus('error');
+    renderRepairs();
+  }
+}
+
+async function toggleInvoiced(id, checked) {
+  try {
+    updateStatus('syncing');
+    await repairsCol.doc(id).update({ invoiced: checked });
+    updateStatus('online');
+  } catch (error) {
+    console.error("Error updating invoiced status:", error);
+    alert('Error: ' + error.message);
+    updateStatus('error');
+    renderRepairs();
+  }
+}
+
+function filterRepairs() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const cards = document.querySelectorAll('.repair-card');
+  
+  cards.forEach(card => {
+    const text = decodeURIComponent(card.dataset.search || '');
+    card.style.display = text.includes(search) ? 'block' : 'none';
+  });
+}
+
+function toggleRepairForm() {
+  const container = document.getElementById('add-form-container');
+  formVisible = !formVisible;
+  
+  newParts = [];
+  if (!formVisible) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  container.innerHTML = `
+    <div class="add-repair-form">
+      <h3 style="font-size:14px;margin-bottom:12px;color:#0B1E3D;">Add New Repair</h3>
+      <div class="form-row">
+        <div>
+          <label>Cart Number *</label>
+          <input type="text" id="new-cart" placeholder="e.g., 001" maxlength="3">
+        </div>
+        <div>
+          <label>Date *</label>
+          <input type="date" id="new-date" value="${new Date().toISOString().split('T')[0]}">
+        </div>
+        <div>
+          <label>Technician</label>
+          <input type="text" id="new-tech" placeholder="e.g., Cody">
+        </div>
+      </div>
+      <div class="form-row full">
+        <div>
+          <label>Category</label>
+          <select id="new-category" style="padding:8px;border:1px solid #0B1E3D;border-radius:4px;font-family:inherit;font-size:12px;">
+            <option value="">Auto-detect from description</option>
+            ${CATEGORIES.map(c => `<option>${c.name}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div>
+          <label>Description of Work Done *</label>
+          <textarea id="new-description" placeholder="What repairs were performed..."></textarea>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div>
+          <label>Parts Used</label>
+          <div class="parts-list" id="new-parts-chips" style="margin-bottom:6px;"></div>
+          <div class="add-part" style="margin-top:0;">
+            <input type="text" id="add-part-new" placeholder="Type a few letters to search inventory..." autocomplete="off" oninput="showSuggestions('new')" onblur="hideSuggestions('new')" onkeydown="if(event.key==='Enter')addParts('new')">
+            <input type="number" class="add-qty" id="add-qty-new" value="1" min="1" title="Quantity" aria-label="Quantity">
+            <button type="button" onclick="addParts('new')">➕ Add Part</button>
+          </div>
+          <div class="suggestions" id="suggest-new"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Labor Hours (at ${money(LABOR_RATE)} per hour)</label>
+          <input type="number" id="new-labor-hours" min="0" step="0.25" placeholder="0">
+        </div>
+        <div></div>
+        <div></div>
+      </div>
+      <div class="form-row" style="grid-template-columns: auto auto;">
+        <button onclick="saveNewRepair()">✅ Save Repair</button>
+        <button onclick="toggleRepairForm()" style="background:#999;">Cancel</button>
+      </div>
+    </div>
+  `;
+}
+
+async function saveNewRepair() {
+  const cart = document.getElementById('new-cart').value.trim();
+  const date = document.getElementById('new-date').value;
+  const description = document.getElementById('new-description').value.trim();
+  addParts('new');
+  const tech = document.getElementById('new-tech').value.trim();
+  
+  if (!cart || !date || !description) {
+    alert('Please fill in Cart Number, Date, and Description');
+    return;
+  }
+  
+  const laborHours = Math.max(0, parseFloat(document.getElementById('new-labor-hours').value) || 0);
+  const parts = newParts.map(p => p.name);
+  const partQty = {};
+  const partPriceMap = {};
+  newParts.forEach(p => { partQty[p.name] = p.qty; if (p.price > 0) partPriceMap[p.name] = p.price; });
+  
+  try {
+    updateStatus('syncing');
+    console.log("Saving repair to Firestore...");
+    
+    await repairsCol.add({
+      cartNum: cart,
+      date: date,
+      description: description,
+      parts: parts,
+      partQty: partQty,
+      partPrice: partPriceMap,
+      labor: laborHours > 0 ? [{ hours: laborHours, rate: LABOR_RATE }] : [],
+      tech: tech,
+      invoiced: false,
+      category: document.getElementById('new-category').value,
+      createdAt: new Date().toISOString()
+    });
+    
+    console.log("✅ Repair saved to Firestore");
+    alert('✅ Repair saved! (Syncing across all devices)');
+    toggleRepairForm();
+    document.getElementById('search').value = '';
+    updateStatus('online');
+    
+  } catch (error) {
+    console.error("Error saving repair:", error);
+    alert('Error: ' + error.message);
+    updateStatus('error');
+  }
+}
+
+async function deleteRepair(id) {
+  if (!confirm('Delete this repair record?')) return;
+  
+  try {
+    updateStatus('syncing');
+    console.log("Deleting repair:", id);
+    
+    await repairsCol.doc(id).delete();
+    
+    console.log("✅ Repair deleted");
+    updateStatus('online');
+    
+  } catch (error) {
+    console.error("Error deleting repair:", error);
+    alert('Error: ' + error.message);
+    updateStatus('error');
+  }
+}
+</script>
+
+</body>
+</html>
